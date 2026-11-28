@@ -27,7 +27,7 @@ describe('coherencia de región de Cloud Functions entre servidor, cliente y CSP
 
   it('el servidor no usa process.env ni una región literal', () => {
     expect(server).not.toContain('process.env');
-    expect(server).not.toContain('region: "');
+    expect(server).not.toMatch(/region:\s*["'[]/);
   });
 
   it('fija la región de cada proyecto según la decisión', () => {
