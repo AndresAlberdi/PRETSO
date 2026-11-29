@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { getFunctions } from 'firebase/functions';
 
 const calls: string[] = [];
 
@@ -51,5 +52,10 @@ describe('inicialización de src/firebase.ts', () => {
     await import('../firebase');
     const env = vi.mocked(startAppCheck).mock.calls.at(-1)?.[2] as unknown as Record<string, unknown>;
     expect(Object.keys(env).sort()).toEqual(['DEV', 'MODE', 'VITE_APPCHECK_DEBUG_TOKEN']);
+  });
+
+  it('llama a getFunctions con la región del proyecto de staging en modo test', async () => {
+    await import('../firebase');
+    expect(vi.mocked(getFunctions)).toHaveBeenLastCalledWith({ name: 'app-simulada' }, 'us-central1');
   });
 });

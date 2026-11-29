@@ -5,6 +5,7 @@ import { getFunctions } from "firebase/functions";
 import { firebaseConfig, recaptchaSiteKey } from "@entorno/firebase";
 import { assertFirebaseConfig } from "./utils/firebaseConfig";
 import { startAppCheck } from "./utils/appCheck";
+import { functionsRegionFor } from "./utils/functionsRegion";
 
 // La configuración depende del ambiente de build (alias @entorno en vite.config.ts).
 assertFirebaseConfig(firebaseConfig, import.meta.env.MODE);
@@ -23,4 +24,4 @@ startAppCheck(app, recaptchaSiteKey, {
 });
 export const db = getFirestore(app);
 export const auth = getAuth(app);
-export const functions = getFunctions(app, "us-central1");
+export const functions = getFunctions(app, functionsRegionFor(firebaseConfig.projectId));

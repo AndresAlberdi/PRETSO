@@ -1,6 +1,7 @@
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { projectID } from "firebase-functions/params";
 import {
   listAccounts as listAccountsCore,
   AccountsAccessError,
@@ -15,7 +16,10 @@ initializeApp();
 // Corre con una cuenta de servicio dedicada que solo lee Authentication (roles/firebaseauth.viewer).
 export const listAccounts = onCall(
   {
-    region: "us-central1",
+    // Región por proyecto, resuelta por firebase-tools al desplegar (parámetro integrado, sin .env):
+    // pretso-prod en europe-west1 (UE); pretso-database (staging) en us-central1. Debe coincidir con
+    // src/utils/functionsRegion.ts y con la CSP de firebase.json (lo vigila src/__tests__/regionFunciones.test.ts).
+    region: projectID.equals("pretso-prod").thenElse("europe-west1", "us-central1"),
     serviceAccount: "fn-usuarios@",
     enforceAppCheck: false,
     maxInstances: 2,
