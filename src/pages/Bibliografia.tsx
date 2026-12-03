@@ -20,6 +20,9 @@ import { Resaltado } from "../components/Resaltado";
 import { useTerminoBusqueda } from "../hooks/useTerminoBusqueda";
 import { useCoincidenciasSeccion } from "../hooks/useIndiceBusqueda";
 import { useDesplazarACoincidencia } from "../hooks/useDesplazarACoincidencia";
+import BotonDescargaXml from "../components/BotonDescargaXml";
+import { archivosDeColeccion, blobConsulta, nombreDescarga, unidadConsulta, SLUG_CONSULTA } from "../utils/dataset/consultas";
+import { leerDatosConsulta } from "../utils/dataset/datosConsulta";
 
 export default function Bibliografia() {
   const [data, setData] = useState<any[]>([]);
@@ -115,6 +118,17 @@ export default function Bibliografia() {
       </output>
       {!loading && termino && estadoBusqueda === 'error' && (
         <p><button type="button" onClick={reintentar}>Reintentar</button></p>
+      )}
+      {!loading && !(termino && estadoBusqueda === 'error') && !(termino && estadoBusqueda === 'cargando' && porId.size === 0) && sortedData.length > 0 && (
+        <BotonDescargaXml
+          texto="Descargar resultados (XML)"
+          generar={async () => {
+            const ahora = new Date();
+            const datos = await leerDatosConsulta();
+            const archivos = archivosDeColeccion('bibliografia', sortedData, datos, ahora, unidadConsulta(termino ? crudo : null));
+            return { nombre: nombreDescarga([SLUG_CONSULTA.bibliografia, 'resultados'], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
+          }}
+        />
       )}
       {loading ? <p>Cargando datos...</p> : (
         <>

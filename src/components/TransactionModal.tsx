@@ -6,6 +6,8 @@ import Modal from './Modal';
 import { Resaltado } from './Resaltado';
 import { raizDeModal, useDesplazarACoincidencia } from '../hooks/useDesplazarACoincidencia';
 import { codigoError } from '../utils/codigoError';
+import BotonDescargaXml from './BotonDescargaXml';
+import { archivosDeColeccion, blobConsulta, datosVacios, nombreDescarga } from '../utils/dataset/consultas';
 
 const overlayStyle: CSSProperties = { position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.7)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' };
 const panelStyle: CSSProperties = { background: 'var(--bg-card)', padding: '2rem', borderRadius: '12px', width: '90%', maxWidth: '800px', maxHeight: '90vh', overflowY: 'auto', border: '1px solid var(--border-color)', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' };
@@ -78,6 +80,17 @@ export default function TransactionModal({ transactionCode, termino = null, onCl
       </div>
 
       <output style={{ display: 'block' }}>{loading ? <p>Cargando información...</p> : !transaction ? <p>No se encontró información para la transacción {transactionCode}.</p> : null}</output>
+      {!loading && transaction && (
+        <BotonDescargaXml
+          texto="Descargar esta transacción (XML)"
+          generar={async () => {
+            const ahora = new Date();
+            const datos = { ...datosVacios(), transacciones: [transaction], documentos: documents };
+            const archivos = archivosDeColeccion('transacciones', [transaction], datos, ahora, `Transacción ${transactionCode}`);
+            return { nombre: nombreDescarga(['transaccion', String(transactionCode)], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
+          }}
+        />
+      )}
       {!loading && transaction && (
         <div>
           <div style={{ marginBottom: '2rem' }}>

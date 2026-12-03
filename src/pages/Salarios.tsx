@@ -25,6 +25,9 @@ import DetailsModal from "../components/DetailsModal";
 import { useTerminoBusqueda, useNavegacionGuia } from "../hooks/useTerminoBusqueda";
 import { useCoincidenciasSeccion } from "../hooks/useIndiceBusqueda";
 import { useDesplazarACoincidencia } from "../hooks/useDesplazarACoincidencia";
+import BotonDescargaXml from "../components/BotonDescargaXml";
+import { archivosDeColeccion, blobConsulta, nombreDescarga, unidadConsulta } from "../utils/dataset/consultas";
+import { leerDatosConsulta } from "../utils/dataset/datosConsulta";
 
 // Fila del listado inicial: una compañía o un grupo de empleadores «otro» (mismo nombre, temporadas y ámbito).
 interface FilaEmpleador {
@@ -255,6 +258,18 @@ export default function Salarios() {
       )}
 
       {!loading && !haySeleccion && !mensajeBusqueda && <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Mostrando {sortedFilteredCompanias.length} registros</p>}
+      {!loading && !haySeleccion && !mensajeBusqueda && sortedFilteredCompanias.length > 0 && (
+        <BotonDescargaXml
+          texto="Descargar resultados (ZIP con XML)"
+          generar={async () => {
+            const ahora = new Date();
+            const datos = await leerDatosConsulta();
+            const filas = sortedFilteredCompanias.flatMap(f => f.tipo === 'compania' ? data.filter(d => resolverCompania(d["Sigla Compañía"], [f.compania]) !== null) : f.grupo!.registros);
+            const archivos = archivosDeColeccion('salarios', filas, datos, ahora, unidadConsulta(crudo));
+            return { nombre: nombreDescarga(['remuneraciones', 'resultados'], ahora, 'zip'), blob: await blobConsulta(archivos, 'zip', ahora) };
+          }}
+        />
+      )}
 
       {loading ? <p>Cargando datos...</p> : !haySeleccion ? (
         <div>
@@ -336,6 +351,17 @@ export default function Salarios() {
             <p style={{ color: 'var(--text-muted)' }}>{guia.estado === 'cargando' ? 'Buscando…' : 'No se pudo realizar la búsqueda.'}</p>
           )}
           <div style={{ marginBottom: '1rem' }}><p style={{ color: 'var(--text-muted)' }}>{sortedDetailData.length} registros para {siglaSeleccionada}</p></div>
+          {seleccionResuelta && sortedDetailData.length > 0 && (
+            <BotonDescargaXml
+              texto="Descargar este trato (XML)"
+              generar={async () => {
+                const ahora = new Date();
+                const datos = await leerDatosConsulta();
+                const archivos = archivosDeColeccion('salarios', sortedDetailData, datos, ahora, unidadConsulta(crudo));
+                return { nombre: nombreDescarga(['remuneraciones', siglaSeleccionada], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
+              }}
+            />
+          )}
           <table className="sortable">
             <caption className="visually-hidden">{`Remuneraciones de ${siglaSeleccionada}`}</caption>
             <thead>

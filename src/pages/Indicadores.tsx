@@ -25,6 +25,9 @@ import SortableTh from "../components/SortableTh";
 import { contar } from "../utils/anuncios";
 import Tooltip from "../components/Tooltip";
 import RenombrarCategoriaModal from "../components/RenombrarCategoriaModal";
+import BotonDescargaXml from "../components/BotonDescargaXml";
+import { archivosDeColeccion, blobConsulta, nombreDescarga, unidadConsulta } from "../utils/dataset/consultas";
+import { leerDatosConsulta } from "../utils/dataset/datosConsulta";
 
 export default function Indicadores() {
   const [data, setData] = useState<any[]>([]);
@@ -179,6 +182,18 @@ export default function Indicadores() {
       )}
 
       {!loading && !selectedCategoria && !termino && <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Mostrando {sortedFilteredCategorias.length} categorías</p>}
+      {!loading && !selectedCategoria && !buscando && !(termino && guia.estado === 'error') && sortedFilteredCategorias.length > 0 && (
+        <BotonDescargaXml
+          texto="Descargar resultados (ZIP con XML)"
+          generar={async () => {
+            const ahora = new Date();
+            const datos = await leerDatosConsulta();
+            const filas = data.filter(d => sortedFilteredCategorias.some(c => String(d["Categorías"] ?? '').trim() === c.Categoría.trim()));
+            const archivos = archivosDeColeccion('indicadores', filas, datos, ahora, unidadConsulta(crudo));
+            return { nombre: nombreDescarga(['indicadores', 'resultados'], ahora, 'zip'), blob: await blobConsulta(archivos, 'zip', ahora) };
+          }}
+        />
+      )}
 
       {loading ? <p>Cargando datos...</p> : !selectedCategoria ? (
         <div>
@@ -224,6 +239,17 @@ export default function Indicadores() {
       ) : (
         <div className="tabla-desplazable">
           <div style={{ marginBottom: '1rem' }}><p style={{ color: 'var(--text-muted)' }}>{sortedDetailData.length} transacciones registradas</p></div>
+          {sortedDetailData.length > 0 && (
+            <BotonDescargaXml
+              texto="Descargar esta categoría (XML)"
+              generar={async () => {
+                const ahora = new Date();
+                const datos = await leerDatosConsulta();
+                const archivos = archivosDeColeccion('indicadores', sortedDetailData, datos, ahora, unidadConsulta(crudo));
+                return { nombre: nombreDescarga(['indicadores', selectedCategoria], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
+              }}
+            />
+          )}
           <table className="sortable">
             <caption className="visually-hidden">{`Indicadores de la categoría ${selectedCategoria}`}</caption>
             <thead>
