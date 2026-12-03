@@ -260,6 +260,7 @@ export default function Salarios() {
       {!loading && !haySeleccion && !mensajeBusqueda && <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Mostrando {sortedFilteredCompanias.length} registros</p>}
       {!loading && !haySeleccion && !mensajeBusqueda && sortedFilteredCompanias.length > 0 && (
         <BotonDescargaXml
+          key={JSON.stringify([crudo, filterCompania, filterTemporada, filterAmbito])}
           texto="Descargar resultados (ZIP con XML)"
           generar={async () => {
             const ahora = new Date();
@@ -359,6 +360,7 @@ export default function Salarios() {
           <div style={{ marginBottom: '1rem' }}><p style={{ color: 'var(--text-muted)' }}>{sortedDetailData.length} registros para {siglaSeleccionada}</p></div>
           {seleccionResuelta && sortedDetailData.length > 0 && (
             <BotonDescargaXml
+              key={JSON.stringify([crudo, claveSeleccion])}
               texto="Descargar este trato (XML)"
               generar={async () => {
                 const ahora = new Date();

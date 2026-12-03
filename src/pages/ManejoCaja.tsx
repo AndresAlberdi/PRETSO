@@ -206,6 +206,7 @@ export default function ManejoCaja() {
       {!loading && !selectedCompId && !mensajeBusqueda && <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Mostrando {sortedFilteredCompanias.length} registros</p>}
       {!loading && !selectedCompId && !mensajeBusqueda && sortedFilteredCompanias.length > 0 && (
         <BotonDescargaXml
+          key={JSON.stringify([crudo, filterCompania, filterTemporada, filterAmbito])}
           texto="Descargar resultados (ZIP con XML)"
           generar={async () => {
             const ahora = new Date();
@@ -294,6 +295,7 @@ export default function ManejoCaja() {
           <div style={{ marginBottom: '1rem' }}><p style={{ color: 'var(--text-muted)' }}>{sortedDetailData.length} registros para {siglaSeleccionada}</p></div>
           {sortedDetailData.length > 0 && (
             <BotonDescargaXml
+              key={JSON.stringify([crudo, selectedCompId])}
               texto="Descargar esta caja (XML)"
               generar={async () => {
                 const ahora = new Date();

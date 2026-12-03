@@ -74,6 +74,7 @@ export default function Busqueda() {
         <div style={{ marginTop: '2rem' }}>
           <h2>Secciones con «{crudo}»</h2>
           <BotonDescargaXml
+            key={crudo}
             texto="Descargar resultados (ZIP con XML)"
             generar={async () => {
               const ahora = new Date();

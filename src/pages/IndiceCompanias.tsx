@@ -192,6 +192,7 @@ export default function IndiceCompanias() {
       {!loading && !buscando && !falloBusqueda && <p style={{ color: 'var(--text-muted)' }}>Total registros: {sortedData.length}</p>}
       {!loading && !buscando && !falloBusqueda && sortedData.length > 0 && (
         <BotonDescargaXml
+          key={crudo}
           texto="Descargar resultados (XML)"
           generar={async () => {
             const ahora = new Date();

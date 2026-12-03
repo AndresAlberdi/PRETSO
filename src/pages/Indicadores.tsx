@@ -184,6 +184,7 @@ export default function Indicadores() {
       {!loading && !selectedCategoria && !termino && <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Mostrando {sortedFilteredCategorias.length} categorías</p>}
       {!loading && !selectedCategoria && !buscando && !(termino && guia.estado === 'error') && sortedFilteredCategorias.length > 0 && (
         <BotonDescargaXml
+          key={JSON.stringify([crudo, filterCategoria, categoriasVisibles])}
           texto="Descargar resultados (ZIP con XML)"
           generar={async () => {
             const ahora = new Date();
@@ -241,6 +242,7 @@ export default function Indicadores() {
           <div style={{ marginBottom: '1rem' }}><p style={{ color: 'var(--text-muted)' }}>{sortedDetailData.length} transacciones registradas</p></div>
           {sortedDetailData.length > 0 && (
             <BotonDescargaXml
+              key={JSON.stringify([crudo, selectedCategoria])}
               texto="Descargar esta categoría (XML)"
               generar={async () => {
                 const ahora = new Date();

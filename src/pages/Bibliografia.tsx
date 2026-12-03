@@ -121,6 +121,7 @@ export default function Bibliografia() {
       )}
       {!loading && !(termino && estadoBusqueda === 'error') && !(termino && estadoBusqueda === 'cargando' && porId.size === 0) && sortedData.length > 0 && (
         <BotonDescargaXml
+          key={crudo}
           texto="Descargar resultados (XML)"
           generar={async () => {
             const ahora = new Date();

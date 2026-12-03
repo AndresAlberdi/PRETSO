@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useNavigate } from 'react-router';
 import JSZip from 'jszip';
 import Busqueda from '../pages/Busqueda';
 import Bibliografia from '../pages/Bibliografia';
@@ -138,6 +138,44 @@ describe('Descargas en XML desde las pantallas de consulta', () => {
     abrir(<Bibliografia />, '/bibliografia?q=Quevedo');
     await screen.findByText('No se pudo completar la búsqueda. Intente de nuevo.');
     expect(screen.queryByRole('button', { name: BOTONES })).toBeNull();
+  });
+});
+
+function IrA({ ruta }: { ruta: string }) {
+  const navegar = useNavigate();
+  return <button type="button" onClick={() => navegar(ruta)}>Ir a otra vista</button>;
+}
+
+describe('El mensaje de la descarga se reinicia al cambiar la vista', () => {
+  const sinMensaje = () => expect(screen.queryByText(/^Descarga lista/)).toBeNull();
+
+  it('al cambiar un filtro', async () => {
+    abrir(<ManejoCaja />, '/caja');
+    await screen.findByText('Mostrando 2 registros');
+    await descargar('Descargar resultados (ZIP con XML)');
+    await screen.findByText(/^Descarga lista/);
+    fireEvent.change(screen.getByLabelText('Filtrar por ámbito'), { target: { value: 'Indias' } });
+    sinMensaje();
+  });
+
+  it('al cambiar el término de búsqueda', async () => {
+    abrir(<><Bibliografia /><IrA ruta="/bibliografia?q=Cervantes" /></>, '/bibliografia?q=Quevedo');
+    await screen.findByText('Mostrando 1 de 2 registros');
+    await descargar('Descargar resultados (XML)');
+    await screen.findByText(/^Descarga lista/);
+    fireEvent.click(screen.getByRole('button', { name: 'Ir a otra vista' }));
+    await screen.findByRole('button', { name: 'Descargar resultados (XML)' });
+    sinMensaje();
+  });
+
+  it('al cambiar el detalle en la URL', async () => {
+    abrir(<><ManejoCaja /><IrA ruta="/caja?compania=8" /></>, '/caja?compania=7');
+    await screen.findByText('2 registros para GA-JR');
+    await descargar('Descargar esta caja (XML)');
+    await screen.findByText(/^Descarga lista/);
+    fireEvent.click(screen.getByRole('button', { name: 'Ir a otra vista' }));
+    await screen.findByText('1 registros para VA');
+    sinMensaje();
   });
 });
 

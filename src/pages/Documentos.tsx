@@ -141,6 +141,7 @@ export default function Documentos() {
         </output>
         {sortedData.length > 0 && (
           <BotonDescargaXml
+            key={JSON.stringify(filters)}
             texto="Descargar resultados (XML)"
             generar={async () => {
               const ahora = new Date();

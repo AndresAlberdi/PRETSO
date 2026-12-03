@@ -203,6 +203,7 @@ export default function CorpusChristi() {
       {!loading && !selectedCityYear && !termino && <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Mostrando {sortedFilteredGroups.length} registros</p>}
       {!loading && !selectedCityYear && !buscando && !(termino && guia.estado === 'error') && sortedFilteredGroups.length > 0 && (
         <BotonDescargaXml
+          key={JSON.stringify([crudo, filterCiudad, filterAno])}
           texto="Descargar resultados (ZIP con XML)"
           generar={async () => {
             const ahora = new Date();
@@ -266,6 +267,7 @@ export default function CorpusChristi() {
           <div style={{ marginBottom: '1rem' }}><p style={{ color: 'var(--text-muted)' }}>{sortedDetailData.length} transacciones registradas</p></div>
           {sortedDetailData.length > 0 && (
             <BotonDescargaXml
+              key={JSON.stringify([crudo, selectedCityYear])}
               texto="Descargar este trato (XML)"
               generar={async () => {
                 const ahora = new Date();
