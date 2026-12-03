@@ -65,7 +65,8 @@ service cloud.firestore {
     }
 
     function escribeCorpus() {
-      return esAdmin() && (!revisionPrevia() || esRevisor());
+      // esRevisor() va primero: quien revisa escribe sin leer la configuración.
+      return esAdmin() && (esRevisor() || !revisionPrevia());
     }
 
     // Quien puede publicar o descartar cualquier propuesta.
@@ -159,8 +160,10 @@ service cloud.firestore {
     // ------------------------------------------------------------------
     match /{document=**} {
       allow read: if esAdmin() || (lector() && !coleccionReservada());
-      allow create, update: if escribeCorpus() && !coleccionReservada();
-      allow delete: if escribeCorpus() && !coleccionReservada();
+      // coleccionReservada() va primero: así las altas en `logs` y las demás
+      // colecciones reservadas no leen la configuración desde este bloque.
+      allow create, update: if !coleccionReservada() && escribeCorpus();
+      allow delete: if !coleccionReservada() && escribeCorpus();
     }
   }
 }

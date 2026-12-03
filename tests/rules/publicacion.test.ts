@@ -499,6 +499,34 @@ describe('publicación: lote de 200 indicadores', () => {
   })
 })
 
+describe('publicación: lote de entradas de bitácora', () => {
+  const casos: Array<[string, Configuracion, Claims & { email: string }]> = [
+    ['sin documento de configuración, administrador', undefined, ADMIN],
+    ['revisionPrevia false, administrador', { revisionPrevia: false }, ADMIN],
+    ['revisión activa, revisor', ACTIVA, REVISOR],
+  ]
+  for (const [nombre, config, claims] of casos) {
+    for (const total of [21, 200]) {
+      it(`${nombre}: confirma ${total} altas en logs`, async () => {
+        await sembrar(config)
+        const db = contexto(claims)
+        const lote = writeBatch(db)
+        for (let i = 0; i < total; i++) {
+          lote.set(doc(collection(db, 'logs')), {
+            action: 'EDIT',
+            collection: 'indicadores',
+            recordId: `i${i}`,
+            user: claims.email,
+            timestamp: serverTimestamp(),
+            details: null,
+          })
+        }
+        await assertSucceeds(lote.commit())
+      })
+    }
+  }
+})
+
 describe('publicación: transacción de publicación', () => {
   const publicar = (claims: Claims & { email: string }, tipo: 'alta' | 'edicion' | 'borrado') => {
     const db = contexto(claims)
