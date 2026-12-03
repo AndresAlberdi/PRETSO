@@ -13,6 +13,9 @@ import ConfirmModal from "../components/ConfirmModal";
 import { codigoError } from "../utils/codigoError";
 import { escribirBorrado, escribirEdicion } from "../utils/publicacion/escritor";
 import { useDebeProponer } from "../hooks/useDebeProponer";
+import { usePropuestasPendientes } from "../hooks/usePropuestasPendientes";
+import { AvisoRevision, MarcaPendiente } from "../components/AvisoRevision";
+import { CambioPendienteError } from "../utils/publicacion/propuestas";
 import GenericCreateModal from "../components/GenericCreateModal";
 import GenericEditModal from "../components/GenericEditModal";
 import { useSortableTable } from "../hooks/useSortableTable";
@@ -61,6 +64,7 @@ export default function Salarios() {
 
   const [recordToEdit, setRecordToEdit] = useState<any | null>(null);
   const debeProponer = useDebeProponer();
+  const revision = usePropuestasPendientes('salarios');
 
   // La selección se deriva de la URL (también cuando el parámetro falta: botón Atrás).
   const selectedCompId = parametros.get("compania");
@@ -107,25 +111,37 @@ export default function Salarios() {
   const handleDelete = async () => {
     if (!recordToDelete) return;
     try {
-      await escribirBorrado('salarios', recordToDelete.id, recordToDelete, debeProponer);
+      const resultado = await escribirBorrado('salarios', recordToDelete.id, recordToDelete, debeProponer);
+      if (resultado.modo === 'propuesto') {
+        revision.anunciar('borrado', recordToDelete.id);
+        setRecordToDelete(null);
+        return;
+      }
       setData(data.filter(d => d.id !== recordToDelete.id));
       setRecordToDelete(null);
     } catch (error) {
       console.error('No se pudo borrar el registro:', codigoError(error));
       setRecordToDelete(null);
-      setErrorOperacion('No se pudo borrar el registro. Inténtelo de nuevo.');
+      setErrorOperacion(error instanceof CambioPendienteError ? error.message : 'No se pudo borrar el registro. Inténtelo de nuevo.');
     }
   };
 
   const handleSave = async (updatedRecord: any) => {
     try {
       const { id, ...dataToSave } = updatedRecord;
-      await escribirEdicion('salarios', id, dataToSave, recordToEdit, debeProponer);
+      const resultado = await escribirEdicion('salarios', id, dataToSave, recordToEdit, debeProponer);
+      if (resultado.modo === 'propuesto') {
+        revision.anunciar('edicion', id);
+        setRecordToEdit(null);
+        return;
+      }
       setData(data.map(d => d.id === id ? updatedRecord : d).sort(
         (a, b) => Number(a["Indicador de registro"] || 0) - Number(b["Indicador de registro"] || 0)
       ));
       setRecordToEdit(null);
     } catch (error) {
+      // El formulario muestra este motivo en su propio aviso.
+      if (error instanceof CambioPendienteError) throw error;
       console.error('No se pudo actualizar el registro:', codigoError(error));
       alert("Error al actualizar el registro.");
     }
@@ -278,6 +294,7 @@ export default function Salarios() {
         />
       )}
 
+      <AvisoRevision revision={revision} />
       {loading ? <p>Cargando datos...</p> : !haySeleccion ? (
         <div>
           <div className="fila-filtros">
@@ -392,7 +409,7 @@ export default function Salarios() {
                 const r = termino ? guia.porId.get(String(row.id)) : undefined;
                 return (
                 <tr key={row.id} className={r ? CLASE_FILA_COINCIDENCIA : undefined}>
-                  <td><Resaltado texto={row["Ciudad"]} termino={termino} /></td>
+                  <td><Resaltado texto={row["Ciudad"]} termino={termino} /><MarcaPendiente revision={revision} id={row.id} /></td>
                   <td><Resaltado texto={row["Año"]} termino={termino} anio /></td>
                   <td><Resaltado texto={row["Beneficiario "]} termino={termino} /></td>
                   <td><Resaltado texto={row["Encargo"]} termino={termino} /></td>
@@ -435,6 +452,7 @@ export default function Salarios() {
         <GenericCreateModal 
           collectionName="salarios"
           onClose={() => setIsCreateOpen(false)}
+          onProposed={id => revision.anunciar('alta', id)}
           onCreated={(newRecord) => {
             setData(prev => [...prev, newRecord].sort(
               (a, b) => Number(a["Indicador de registro"] || 0) - Number(b["Indicador de registro"] || 0)

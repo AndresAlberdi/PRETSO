@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import GenericCreateModal from '../components/GenericCreateModal';
+import type { ColeccionCorpus } from '../utils/publicacion/escritor';
 
 const colecciones: Record<string, any[]> = {
   bibliografia: [],
@@ -33,7 +34,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 async function abrirAlta(coleccion: string) {
-  render(<GenericCreateModal collectionName={coleccion} onClose={() => undefined} onCreated={() => undefined} />);
+  render(<GenericCreateModal collectionName={coleccion as ColeccionCorpus} onClose={() => undefined} onCreated={() => undefined} />);
   await waitFor(() => expect(screen.queryByText('Cargando opciones...')).toBeNull());
   return document.querySelector('form') as HTMLFormElement;
 }
