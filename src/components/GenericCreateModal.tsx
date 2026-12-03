@@ -1,8 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { collection, doc, getDocs, query, setDoc, type DocumentReference } from 'firebase/firestore';
+import { collection, doc, getDocs, query, type DocumentReference } from 'firebase/firestore';
 import { db } from '../firebase';
 import { cleanFirebaseData } from '../utils';
-import { logAction } from '../utils/audit';
+import { escribirAlta, type ColeccionCorpus } from '../utils/publicacion/escritor';
+import { useDebeProponer } from '../hooks/useDebeProponer';
 import { canonizarReferencia } from '../utils/referenciaCompania';
 import { leerSiglasCompanias } from '../utils/integridadCompanias';
 import {
@@ -87,8 +88,8 @@ export default function GenericCreateModal({ collectionName, onClose, onCreated 
   const docRefRef = useRef<DocumentReference | null>(null);
   const registroRef = useRef<Record<string, unknown> | null>(null);
   const escritoRef = useRef(false);
-  const auditadoRef = useRef(false);
   const notificadoRef = useRef(false);
+  const debeProponer = useDebeProponer();
 
   // Auto-calculated sequential index
   const [nextIndex, setNextIndex] = useState<number | null>(null);
@@ -359,18 +360,14 @@ export default function GenericCreateModal({ collectionName, onClose, onCreated 
       // corrección del usuario tras un fallo se guarda; solo se fija una vez escrito con éxito.
       if (!docRefRef.current) docRefRef.current = doc(collection(db, collectionName));
       const docRef = docRefRef.current;
+      // 3. El escritor guarda y audita (una sola vez): el registro queda fijado apenas se escribe.
       if (!escritoRef.current) {
-        await setDoc(docRef, recordToSave);
-        escritoRef.current = true;
-        registroRef.current = recordToSave;
+        await escribirAlta(collectionName as ColeccionCorpus, docRef, recordToSave, debeProponer, () => {
+          escritoRef.current = true;
+          registroRef.current = recordToSave;
+        });
       }
       const registro = registroRef.current as Record<string, unknown>;
-
-      // 3. Log Action (una sola vez)
-      if (!auditadoRef.current) {
-        auditadoRef.current = true;
-        await logAction('CREATE', collectionName, docRef.id, registro);
-      }
 
       // 4. Return to parent (una sola vez, aunque el cierre posterior falle)
       if (!notificadoRef.current) {

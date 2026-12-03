@@ -8,9 +8,9 @@ import CeldaAdmin from "../components/CeldaAdmin";
 import ConfirmModal from "../components/ConfirmModal";
 import { codigoError } from "../utils/codigoError";
 import BusyModal from "../components/BusyModal";
-import { deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { contarReferenciasACompania } from "../utils/integridadCompanias";
-import { logAction } from "../utils/audit";
+import { escribirBorrado, escribirEdicion } from "../utils/publicacion/escritor";
+import { useDebeProponer } from "../hooks/useDebeProponer";
 import GenericCreateModal from "../components/GenericCreateModal";
 import GenericEditModal from "../components/GenericEditModal";
 import { useNavigate } from "react-router";
@@ -36,6 +36,7 @@ export default function IndiceCompanias() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [recordToEdit, setRecordToEdit] = useState<any | null>(null);
+  const debeProponer = useDebeProponer();
 
   const { crudo, termino, fijar, quitar } = useTerminoBusqueda();
   const { estado: estadoBusqueda, porId, reintentar } = useCoincidenciasSeccion("companias", termino);
@@ -126,8 +127,7 @@ export default function IndiceCompanias() {
   const handleDelete = async () => {
     if (!recordToDelete) return;
     try {
-      await deleteDoc(doc(db, "companias", recordToDelete.id));
-      await logAction('DELETE', 'companias', recordToDelete.id, recordToDelete);
+      await escribirBorrado('companias', recordToDelete.id, recordToDelete, debeProponer);
       setData(data.filter(d => d.id !== recordToDelete.id));
       setRecordToDelete(null);
     } catch (error) {
@@ -140,8 +140,7 @@ export default function IndiceCompanias() {
   const handleSave = async (updatedRecord: any) => {
     try {
       const { id, ...dataToSave } = updatedRecord;
-      await updateDoc(doc(db, "companias", id), dataToSave);
-      await logAction('EDIT', 'companias', id, dataToSave);
+      await escribirEdicion('companias', id, dataToSave, recordToEdit, debeProponer);
       setData(data.map(d => d.id === id ? updatedRecord : d).sort(
         (a, b) => Number(a["Indicador de registro"] || 0) - Number(b["Indicador de registro"] || 0)
       ));

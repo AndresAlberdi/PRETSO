@@ -1,6 +1,6 @@
 import EditToggle from "../components/EditToggle";
 import { useEffect, useState, useMemo } from "react";
-import { collection, getDocs, query, deleteDoc, doc, updateDoc } from "firebase/firestore";
+import { collection, getDocs, query } from "firebase/firestore";
 import { db } from "../firebase";
 import TransactionModal from "../components/TransactionModal";
 import DocumentModal from "../components/DocumentModal";
@@ -16,7 +16,8 @@ import { useCanEdit } from "../hooks/useCanEdit";
 import CeldaAdmin from "../components/CeldaAdmin";
 import ConfirmModal from "../components/ConfirmModal";
 import { codigoError } from "../utils/codigoError";
-import { logAction } from "../utils/audit";
+import { escribirBorrado, escribirEdicion } from "../utils/publicacion/escritor";
+import { useDebeProponer } from "../hooks/useDebeProponer";
 import GenericCreateModal from "../components/GenericCreateModal";
 import GenericEditModal from "../components/GenericEditModal";
 import { useSortableTable } from "../hooks/useSortableTable";
@@ -46,6 +47,7 @@ export default function Indicadores() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   const [recordToEdit, setRecordToEdit] = useState<any | null>(null);
+  const debeProponer = useDebeProponer();
 
   // La categoría abierta se refleja en la URL; se resincroniza durante el render, sin efecto.
   const categoriaUrl = parametros.get('categoria');
@@ -92,8 +94,7 @@ export default function Indicadores() {
   const handleDelete = async () => {
     if (!recordToDelete) return;
     try {
-      await deleteDoc(doc(db, "indicadores", recordToDelete.id));
-      await logAction('DELETE', 'indicadores', recordToDelete.id, recordToDelete);
+      await escribirBorrado('indicadores', recordToDelete.id, recordToDelete, debeProponer);
       setData(data.filter(d => d.id !== recordToDelete.id));
       setRecordToDelete(null);
     } catch (error) {
@@ -106,8 +107,7 @@ export default function Indicadores() {
   const handleSave = async (updatedRecord: any) => {
     try {
       const { id, ...dataToSave } = updatedRecord;
-      await updateDoc(doc(db, "indicadores", id), dataToSave);
-      await logAction('EDIT', 'indicadores', id, dataToSave);
+      await escribirEdicion('indicadores', id, dataToSave, recordToEdit, debeProponer);
       setData(data.map(d => d.id === id ? updatedRecord : d).sort(
         (a, b) => Number(a["Indicador de registro"] || 0) - Number(b["Indicador de registro"] || 0)
       ));
