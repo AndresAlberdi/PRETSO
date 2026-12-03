@@ -21,6 +21,7 @@
   },
   "private": true,
   "overrides": {
-    "websocket-driver": "^0.8.1"
+    "websocket-driver": "^0.8.1",
+    "fast-xml-parser": "^5.12.1"
   }
 }
