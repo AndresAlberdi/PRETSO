@@ -5,6 +5,7 @@ import JSZip from 'jszip';
 import Busqueda from '../pages/Busqueda';
 import Bibliografia from '../pages/Bibliografia';
 import ManejoCaja from '../pages/ManejoCaja';
+import Salarios from '../pages/Salarios';
 import { invalidarIndice } from '../utils/busquedaGuia/cargaIndice';
 import { descargarBlob } from '../utils/dataset/descarga';
 
@@ -137,5 +138,43 @@ describe('Descargas en XML desde las pantallas de consulta', () => {
     abrir(<Bibliografia />, '/bibliografia?q=Quevedo');
     await screen.findByText('No se pudo completar la búsqueda. Intente de nuevo.');
     expect(screen.queryByRole('button', { name: BOTONES })).toBeNull();
+  });
+});
+
+describe('Siglas compartidas entre compañías', () => {
+  // El orden de la colección difiere del orden por «Indicador de registro» que usa la pantalla.
+  const compartidas = [
+    { id: 'c5', 'Indicador de registro': 5, 'Sigla Compañía': 'ABC', 'Nombre Compañía': 'Compañía Dos' },
+    { id: 'c3', 'Indicador de registro': 3, 'Sigla Compañía': 'ABC', 'Nombre Compañía': 'Compañía Uno' },
+  ];
+  const filas = [
+    { id: 'r1', 'Indicador de registro': 1, 'Sigla Compañía': 'ABC', Ciudad: 'Heredada' },
+    { id: 'r2', 'Indicador de registro': 2, 'Sigla Compañía': 5, Ciudad: 'Quinta' },
+    { id: 'r3', 'Indicador de registro': 3, 'Sigla Compañía': 3, Ciudad: 'Tercera' },
+  ];
+
+  beforeEach(() => {
+    colecciones.companias = compartidas;
+    colecciones.salarios = filas;
+    colecciones.manejo_de_caja = filas;
+  });
+
+  async function xmlDelZip(blob: Blob) {
+    const { zip, rutas } = await rutasZip(blob);
+    return Promise.all(rutas.map((r) => zip.files[r].async('string')));
+  }
+
+  it.each([
+    ['Remuneraciones', <Salarios />, '/salarios'],
+    ['Manejo de caja', <ManejoCaja />, '/caja'],
+  ])('lista de %s: cada registro sale una sola vez y con su compañía', async (_n, pagina, ruta) => {
+    abrir(pagina, ruta);
+    await screen.findByText('Mostrando 2 registros');
+    const archivos = await xmlDelZip((await descargar('Descargar resultados (ZIP con XML)')).blob);
+    const todo = archivos.join('');
+    for (const ciudad of ['Heredada', 'Quinta', 'Tercera']) expect(todo.split(ciudad)).toHaveLength(2);
+    const deUno = archivos.find((x) => x.includes('Tercera'))!;
+    expect(deUno).toContain('Heredada');
+    expect(deUno).not.toContain('Quinta');
   });
 });

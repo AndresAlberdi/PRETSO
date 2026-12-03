@@ -264,8 +264,14 @@ export default function Salarios() {
           generar={async () => {
             const ahora = new Date();
             const datos = await leerDatosConsulta();
-            const filas = sortedFilteredCompanias.flatMap(f => f.tipo === 'compania' ? data.filter(d => resolverCompania(d["Sigla Compañía"], [f.compania]) !== null) : f.grupo!.registros);
-            const archivos = archivosDeColeccion('salarios', filas, datos, ahora, unidadConsulta(crudo));
+            // Cada registro se resuelve una sola vez contra la lista completa: una sigla compartida no lo duplica.
+            const visibles = new Set<unknown>(sortedFilteredCompanias.map(f => f.compania).filter(Boolean));
+            const filas = [
+              ...data.filter(d => visibles.has(resolverCompania(d["Sigla Compañía"], companias))),
+              ...sortedFilteredCompanias.flatMap(f => f.grupo?.registros ?? []),
+            ];
+            // El generador resuelve con la misma lista y el mismo orden que la pantalla.
+            const archivos = archivosDeColeccion('salarios', filas, { ...datos, companias }, ahora, unidadConsulta(crudo));
             return { nombre: nombreDescarga(['remuneraciones', 'resultados'], ahora, 'zip'), blob: await blobConsulta(archivos, 'zip', ahora) };
           }}
         />

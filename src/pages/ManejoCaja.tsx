@@ -211,7 +211,8 @@ export default function ManejoCaja() {
             const ahora = new Date();
             const datos = await leerDatosConsulta();
             const filas = data.filter(d => { const c = resolverCompania(d["Sigla Compañía"], companias); return c !== null && sortedFilteredCompanias.includes(c); });
-            const archivos = archivosDeColeccion('manejo_de_caja', filas, datos, ahora, unidadConsulta(crudo));
+            // El generador resuelve con la misma lista y el mismo orden que la pantalla.
+            const archivos = archivosDeColeccion('manejo_de_caja', filas, { ...datos, companias }, ahora, unidadConsulta(crudo));
             return { nombre: nombreDescarga(['manejo-de-caja', 'resultados'], ahora, 'zip'), blob: await blobConsulta(archivos, 'zip', ahora) };
           }}
         />
