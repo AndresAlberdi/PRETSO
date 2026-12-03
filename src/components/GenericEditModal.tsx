@@ -5,7 +5,9 @@ import { cleanFirebaseData } from '../utils';
 import { canonizarReferencia, esCampoCompaniaCorpus } from '../utils/referenciaCompania';
 import { CAMPOS_EMPLEADOR_OTRO, esEmpleadorOtro, textoManual, validarEmpleadorOtro } from '../utils/empleadorSalario';
 import CamposEmpleadorSalario, { type TipoEmpleador } from './CamposEmpleadorSalario';
-import { leerSiglasCompanias } from '../utils/integridadCompanias';
+import { useAdmin } from '../context/AdminContext';
+import { useDebeProponer } from '../hooks/useDebeProponer';
+import { CambioPendienteError, TEXTO_ENVIAR_A_REVISION, leerSiglasVigentes } from '../utils/publicacion/propuestas';
 import {
   prepararSigla, claveSigla, errorFormatoSigla, evaluarSigla, lineaParecido, introAvisoSigla,
   TITULO_AVISO_SIGLA, CIERRE_AVISO_SIGLA, MENSAJE_VERIFICACION_SIGLA, type ParecidoSigla,
@@ -64,6 +66,8 @@ export default function GenericEditModal({ collectionName, record, onSave, onClo
   const [formData, setFormData] = useState<any>({ ...record });
   const [loading, setLoading] = useState(false);
   const submitRef = useRef<HTMLButtonElement>(null);
+  const debeProponer = useDebeProponer();
+  const revisionPrevia = useAdmin().revisionPrevia === true;
   const savingRef = useRef(false);
   // Se activa con cualquier edición del usuario; decide si Escape pide confirmar el descarte.
   const [touched, setTouched] = useState(false);
@@ -188,7 +192,7 @@ export default function GenericEditModal({ collectionName, record, onSave, onClo
           }
           let lista;
           try {
-            lista = await leerSiglasCompanias();
+            lista = await leerSiglasVigentes(revisionPrevia);
           } catch (err) {
             console.error('No se pudieron verificar las siglas de compañías:', codigoError(err));
             setError(MENSAJE_VERIFICACION_SIGLA);
@@ -232,6 +236,9 @@ export default function GenericEditModal({ collectionName, record, onSave, onClo
       }
 
       await onSave(processedData);
+    } catch (err) {
+      if (!(err instanceof CambioPendienteError)) throw err;
+      setError(err.message);
     } finally {
       savingRef.current = false;
       setLoading(false);
@@ -408,7 +415,7 @@ export default function GenericEditModal({ collectionName, record, onSave, onClo
               style={{ padding: '0.5rem 1.2rem', background: 'var(--primary-color)', color: 'var(--on-primary)', border: 'none', borderRadius: '4px', cursor: loading ? 'not-allowed' : 'pointer' }}
               aria-disabled={loading || undefined}
             >
-              {loading ? 'Guardando...' : 'Guardar cambios'}
+              {loading ? 'Guardando...' : debeProponer ? TEXTO_ENVIAR_A_REVISION : 'Guardar cambios'}
             </button>
           </div>
         </form>

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import GenericCreateModal from '../components/GenericCreateModal';
+import type { ColeccionCorpus } from '../utils/publicacion/escritor';
 
 // Pruebas de caracterización de la ruta de escritura del alta: fijan QUÉ se escribe
 // (colección y registro) y cuántas veces se registra la auditoría. Son independientes de si
@@ -35,7 +36,7 @@ afterEach(cleanup);
 async function abrirAlta(coleccion: string) {
   const onCreated = vi.fn();
   const onClose = vi.fn();
-  render(<GenericCreateModal collectionName={coleccion} onClose={onClose} onCreated={onCreated} />);
+  render(<GenericCreateModal collectionName={coleccion as ColeccionCorpus} onClose={onClose} onCreated={onCreated} />);
   await waitFor(() => expect(screen.queryByText('Cargando opciones...')).toBeNull());
   return { form: document.querySelector('form') as HTMLFormElement, onCreated, onClose };
 }

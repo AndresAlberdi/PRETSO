@@ -17,6 +17,7 @@ describe('pageTitle', () => {
     ['/auditoria', 'Auditoría — PRETSO'],
     ['/administracion', 'Administración — PRETSO'],
     ['/usuarios', 'Usuarios — PRETSO'],
+    ['/revision', 'Cambios pendientes de publicación — PRETSO'],
     ['/aviso-legal', 'Aviso legal — PRETSO'],
     ['/privacidad', 'Privacidad — PRETSO'],
     ['/cookies', 'Cookies — PRETSO'],
