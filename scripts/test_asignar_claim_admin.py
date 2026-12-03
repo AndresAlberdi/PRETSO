@@ -134,6 +134,55 @@ class MainTest(unittest.TestCase):
         self.m["set"].assert_not_called()
         self.assertIn("(solo lectura, no se escribe)", out)
 
+    def test_rol_revisor_asigna_reviewer_a_un_admin_conservando_el_resto(self):
+        self.m["get_email"].return_value = _usuario({"admin": True, "otro": 1})
+        self.m["get"].return_value = _usuario(
+            {"admin": True, "otro": 1, "reviewer": True})
+        codigo, out = self.correr("--rol", "revisor", "--aplicar")
+        self.assertEqual(codigo, 0)
+        self.m["set"].assert_called_once_with(
+            "UID-SECRETO", {"admin": True, "otro": 1, "reviewer": True})
+        self.assertIn("reviewer actual=False -> nuevo=True", out)
+        self.assertNotIn("UID-SECRETO", out)
+
+    def test_rol_revisor_exige_admin_previo(self):
+        for previos in (None, {}, {"reader": True}, {"admin": "true"},
+                        {"admin": 1}, {"reviewer": True}):
+            for extra in ((), ("--aplicar",)):
+                with self.subTest(previos=previos, extra=extra):
+                    self.m["set"].reset_mock()
+                    self.m["get_email"].return_value = _usuario(previos)
+                    codigo, out = self.correr("--rol", "revisor", *extra)
+                    self.assertEqual(codigo, 1)
+                    self.assertIn("no tiene el claim admin", out)
+                    self.m["set"].assert_not_called()
+
+    def test_rol_revisor_sin_admin_no_detiene_las_demas_cuentas(self):
+        self.m["get_email"].side_effect = [
+            _usuario({}), _usuario({"admin": True})]
+        self.m["get"].return_value = _usuario({"admin": True, "reviewer": True})
+        codigo, out = self.correr("--rol", "revisor", "--aplicar",
+                                  correos=("a@x.com", "b@x.com"))
+        self.assertEqual(codigo, 1)
+        self.m["set"].assert_called_once_with(
+            "UID-SECRETO", {"admin": True, "reviewer": True})
+        self.assertIn("b@x.com: verificado", out)
+
+    def test_rol_revisor_sin_aplicar_no_escribe(self):
+        self.m["get_email"].return_value = _usuario({"admin": True})
+        codigo, out = self.correr("--rol", "revisor")
+        self.assertEqual(codigo, 0)
+        self.m["set"].assert_not_called()
+        self.assertIn("(solo lectura, no se escribe)", out)
+
+    def test_rol_revisor_se_puede_quitar_aunque_no_haya_admin(self):
+        self.m["get_email"].return_value = _usuario({"reviewer": True, "otro": 1})
+        self.m["get"].return_value = _usuario({"otro": 1})
+        codigo, _ = self.correr("--rol", "revisor", "--quitar", "--aplicar")
+        self.assertEqual(codigo, 0)
+        self.m["set"].assert_called_once_with("UID-SECRETO", {"otro": 1})
+        self.m["revoke"].assert_called_once_with("UID-SECRETO")
+
     def test_rol_admin_explicito_igual_que_por_defecto(self):
         self.m["get_email"].return_value = _usuario({})
         self.m["get"].return_value = _usuario({"admin": True})
