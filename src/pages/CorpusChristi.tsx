@@ -26,6 +26,9 @@ import SortableTh from "../components/SortableTh";
 import { contar } from "../utils/anuncios";
 import Tooltip from "../components/Tooltip";
 import DetailsModal from "../components/DetailsModal";
+import BotonDescargaXml from "../components/BotonDescargaXml";
+import { archivosDeColeccion, blobConsulta, nombreDescarga, unidadConsulta } from "../utils/dataset/consultas";
+import { leerDatosConsulta } from "../utils/dataset/datosConsulta";
 
 export default function CorpusChristi() {
   const [data, setData] = useState<any[]>([]);
@@ -198,6 +201,21 @@ export default function CorpusChristi() {
       )}
 
       {!loading && !selectedCityYear && !termino && <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Mostrando {sortedFilteredGroups.length} registros</p>}
+      {!loading && !selectedCityYear && !buscando && !(termino && guia.estado === 'error') && sortedFilteredGroups.length > 0 && (
+        <BotonDescargaXml
+          key={JSON.stringify([crudo, filterCiudad, filterAno])}
+          texto="Descargar resultados (ZIP con XML)"
+          generar={async () => {
+            const ahora = new Date();
+            const datos = await leerDatosConsulta();
+            // Misma clave que arma `masterGroups`, para incluir los registros sin ciudad o sin año que la lista muestra.
+            const visibles = new Set(sortedFilteredGroups.map(g => `${g.ciudad}|${g.año}`));
+            const filas = data.filter(d => visibles.has(`${d["Ciudad"]}|${d["Año"]}`));
+            const archivos = archivosDeColeccion('corpus_christi', filas, datos, ahora, unidadConsulta(crudo));
+            return { nombre: nombreDescarga(['corpus-christi', 'resultados'], ahora, 'zip'), blob: await blobConsulta(archivos, 'zip', ahora) };
+          }}
+        />
+      )}
 
       {loading ? <p>Cargando datos...</p> : !selectedCityYear ? (
         <div>
@@ -249,6 +267,18 @@ export default function CorpusChristi() {
       ) : (
         <div className="tabla-desplazable">
           <div style={{ marginBottom: '1rem' }}><p style={{ color: 'var(--text-muted)' }}>{sortedDetailData.length} transacciones registradas</p></div>
+          {sortedDetailData.length > 0 && (
+            <BotonDescargaXml
+              key={JSON.stringify([crudo, selectedCityYear])}
+              texto="Descargar este trato (XML)"
+              generar={async () => {
+                const ahora = new Date();
+                const datos = await leerDatosConsulta();
+                const archivos = archivosDeColeccion('corpus_christi', sortedDetailData, datos, ahora, unidadConsulta(crudo));
+                return { nombre: nombreDescarga(['corpus-christi', `${selectedCityYear.ciudad}-${selectedCityYear.año}`], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
+              }}
+            />
+          )}
           <table className="sortable">
             <caption className="visually-hidden">{`Transacciones de Corpus Christi en ${selectedCityYear.ciudad}, ${selectedCityYear.año}`}</caption>
             <thead>

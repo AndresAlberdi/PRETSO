@@ -16,6 +16,9 @@ import SortableTh from "../components/SortableTh";
 import SearchBar, { type SearchFilter } from "../components/SearchBar";
 import { filtrarRegistros } from "../utils/filtrarRegistros";
 import { CAMPOS_BUSQUEDA_DOCUMENTOS } from "../utils/camposBusqueda";
+import BotonDescargaXml from "../components/BotonDescargaXml";
+import { archivosDeColeccion, blobConsulta, nombreDescarga, unidadConsulta, SLUG_CONSULTA } from "../utils/dataset/consultas";
+import { leerDatosConsulta } from "../utils/dataset/datosConsulta";
 
 const SEARCH_CATEGORIES = [
   { id: 'doc', label: 'Doc ID' },
@@ -136,6 +139,18 @@ export default function Documentos() {
             ? 'No se encontraron registros con los filtros aplicados.'
             : `Mostrando ${filteredData.length} de ${data.length} registros`}
         </output>
+        {sortedData.length > 0 && (
+          <BotonDescargaXml
+            key={JSON.stringify(filters)}
+            texto="Descargar resultados (XML)"
+            generar={async () => {
+              const ahora = new Date();
+              const datos = await leerDatosConsulta();
+              const archivos = archivosDeColeccion('documentos', sortedData, datos, ahora, unidadConsulta(filters.length ? filters.map(f => f.query).join(' + ') : null));
+              return { nombre: nombreDescarga([SLUG_CONSULTA.documentos, 'resultados'], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
+            }}
+          />
+        )}
         <div className="tabla-desplazable">
           <table className="sortable">
             <caption className="visually-hidden">Documentos</caption>

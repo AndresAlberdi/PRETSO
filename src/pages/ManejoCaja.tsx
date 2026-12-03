@@ -24,6 +24,9 @@ import DetailsModal from "../components/DetailsModal";
 import { useTerminoBusqueda, useNavegacionGuia } from "../hooks/useTerminoBusqueda";
 import { useCoincidenciasSeccion } from "../hooks/useIndiceBusqueda";
 import { useDesplazarACoincidencia } from "../hooks/useDesplazarACoincidencia";
+import BotonDescargaXml from "../components/BotonDescargaXml";
+import { archivosDeColeccion, blobConsulta, nombreDescarga, unidadConsulta } from "../utils/dataset/consultas";
+import { leerDatosConsulta } from "../utils/dataset/datosConsulta";
 
 export default function ManejoCaja() {
   const [data, setData] = useState<any[]>([]);
@@ -201,6 +204,20 @@ export default function ManejoCaja() {
       )}
 
       {!loading && !selectedCompId && !mensajeBusqueda && <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Mostrando {sortedFilteredCompanias.length} registros</p>}
+      {!loading && !selectedCompId && !mensajeBusqueda && sortedFilteredCompanias.length > 0 && (
+        <BotonDescargaXml
+          key={JSON.stringify([crudo, filterCompania, filterTemporada, filterAmbito])}
+          texto="Descargar resultados (ZIP con XML)"
+          generar={async () => {
+            const ahora = new Date();
+            const datos = await leerDatosConsulta();
+            const filas = data.filter(d => { const c = resolverCompania(d["Sigla Compañía"], companias); return c !== null && sortedFilteredCompanias.includes(c); });
+            // El generador resuelve con la misma lista y el mismo orden que la pantalla.
+            const archivos = archivosDeColeccion('manejo_de_caja', filas, { ...datos, companias }, ahora, unidadConsulta(crudo));
+            return { nombre: nombreDescarga(['manejo-de-caja', 'resultados'], ahora, 'zip'), blob: await blobConsulta(archivos, 'zip', ahora) };
+          }}
+        />
+      )}
 
       {loading ? <p>Cargando datos...</p> : !selectedCompId ? (
         <div>
@@ -276,6 +293,20 @@ export default function ManejoCaja() {
             <p style={{ color: 'var(--text-muted)' }}>{guia.estado === 'cargando' ? 'Buscando…' : 'No se pudo realizar la búsqueda.'}</p>
           )}
           <div style={{ marginBottom: '1rem' }}><p style={{ color: 'var(--text-muted)' }}>{sortedDetailData.length} registros para {siglaSeleccionada}</p></div>
+          {sortedDetailData.length > 0 && (
+            <BotonDescargaXml
+              key={JSON.stringify([crudo, selectedCompId])}
+              texto="Descargar esta caja (XML)"
+              generar={async () => {
+                const ahora = new Date();
+                const datos = await leerDatosConsulta();
+                // La compañía seleccionada es la unidad: con una sigla compartida no se reparten las filas.
+                const apoyo = { ...datos, companias: [companiaSeleccionada] };
+                const archivos = archivosDeColeccion('manejo_de_caja', sortedDetailData, apoyo, ahora, unidadConsulta(crudo));
+                return { nombre: nombreDescarga(['manejo-de-caja', siglaSeleccionada], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
+              }}
+            />
+          )}
           <table className="sortable">
             <caption className="visually-hidden">{`Registros de caja de ${siglaSeleccionada}`}</caption>
             <thead>

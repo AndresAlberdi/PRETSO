@@ -22,6 +22,9 @@ import { Resaltado } from "../components/Resaltado";
 import { useTerminoBusqueda } from "../hooks/useTerminoBusqueda";
 import { useCoincidenciasSeccion } from "../hooks/useIndiceBusqueda";
 import { useDesplazarACoincidencia } from "../hooks/useDesplazarACoincidencia";
+import BotonDescargaXml from "../components/BotonDescargaXml";
+import { archivosDeColeccion, blobConsulta, nombreDescarga, unidadConsulta, SLUG_CONSULTA } from "../utils/dataset/consultas";
+import { leerDatosConsulta } from "../utils/dataset/datosConsulta";
 
 export default function IndiceCompanias() {
   const [data, setData] = useState<any[]>([]);
@@ -187,6 +190,18 @@ export default function IndiceCompanias() {
       )}
       {!loading && buscando && <p style={{ color: 'var(--text-muted)' }}>Buscando…</p>}
       {!loading && !buscando && !falloBusqueda && <p style={{ color: 'var(--text-muted)' }}>Total registros: {sortedData.length}</p>}
+      {!loading && !buscando && !falloBusqueda && sortedData.length > 0 && (
+        <BotonDescargaXml
+          key={crudo}
+          texto="Descargar resultados (XML)"
+          generar={async () => {
+            const ahora = new Date();
+            const datos = await leerDatosConsulta();
+            const archivos = archivosDeColeccion('companias', sortedData, datos, ahora, unidadConsulta(termino ? crudo : null));
+            return { nombre: nombreDescarga([SLUG_CONSULTA.companias, 'resultados'], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
+          }}
+        />
+      )}
       
       {loading ? <p>Cargando datos...</p> : (
         <div className="tabla-desplazable">

@@ -36,12 +36,12 @@ function resultadoUnico(
   };
 }
 
-export function generarIndiceCompanias(datos: DatosDataset, generadoEn: Date): ResultadoCarpeta {
+export function generarIndiceCompanias(datos: DatosDataset, generadoEn: Date, unidad = 'Todas las compañías'): ResultadoCarpeta {
   const companias = ordenarPorNumero(datos.companias.filter(esRegistro), (c) => numeroOrdenable(c['Indicador de registro']));
   const cuerpo = companias
     .map((c) => `    <company>\n${camposXml(CAMPOS_DATASET.companias, c, 3)}    </company>\n`)
     .join('');
-  return resultadoUnico('companias', 'Todas las compañías', companias.length, generadoEn, 'companies', cuerpo);
+  return resultadoUnico('companias', unidad, companias.length, generadoEn, 'companies', cuerpo);
 }
 
 const DEF_DOC = CAMPOS_DATASET.documentos.find((d) => d.campo === 'Doc');
@@ -67,7 +67,12 @@ function transaccionAparteXml(t: Registro, estado: 'duplicate' | 'missing', cano
   return salida + '      </documents>\n    </transaction>\n';
 }
 
-export function generarListaTransacciones(datos: DatosDataset, enlaces: Enlaces, generadoEn: Date): ResultadoCarpeta {
+export function generarListaTransacciones(
+  datos: DatosDataset,
+  enlaces: Enlaces,
+  generadoEn: Date,
+  unidad = 'Todas las transacciones',
+): ResultadoCarpeta {
   const avisos = crearAvisos();
   const vistos = new Set<string>();
   const normales: Registro[] = [];
@@ -85,10 +90,10 @@ export function generarListaTransacciones(datos: DatosDataset, enlaces: Enlaces,
   const cuerpo =
     ordenadas.map((t) => transaccionXml(t['Num'], enlaces, 2, avisos)).join('') +
     aparte.map((x) => transaccionAparteXml(x.t, x.estado, x.canon, enlaces, avisos)).join('');
-  return resultadoUnico('transacciones', 'Todas las transacciones', ordenadas.length + aparte.length, generadoEn, 'transactions', cuerpo, avisos);
+  return resultadoUnico('transacciones', unidad, ordenadas.length + aparte.length, generadoEn, 'transactions', cuerpo, avisos);
 }
 
-export function generarBibliografia(datos: DatosDataset, generadoEn: Date): ResultadoCarpeta {
+export function generarBibliografia(datos: DatosDataset, generadoEn: Date, unidad = 'Toda la bibliografía'): ResultadoCarpeta {
   const entradas = datos.bibliografia
     .filter(esRegistro)
     .map((b, indice) => ({ b, indice }))
@@ -103,5 +108,20 @@ export function generarBibliografia(datos: DatosDataset, generadoEn: Date): Resu
   const cuerpo = entradas
     .map((b) => `    <bibliography>\n${camposXml(CAMPOS_DATASET.bibliografia, b, 3)}    </bibliography>\n`)
     .join('');
-  return resultadoUnico('bibliografia', 'Toda la bibliografía', entradas.length, generadoEn, 'bibliographies', cuerpo);
+  return resultadoUnico('bibliografia', unidad, entradas.length, generadoEn, 'bibliographies', cuerpo);
+}
+
+export const SECCION_DOCUMENTOS = 'Documentos';
+
+/** Lista de documentos de una consulta: reutiliza los elementos y campos de los documentos anidados. */
+export function generarListaDocumentos(documentos: Registro[], generadoEn: Date, unidad: string): { contenido: string; registros: number } {
+  const ordenados = ordenarPorNumero(documentos.filter(esRegistro), (d) => numeroOrdenable(d['Doc']));
+  const cuerpo = ordenados
+    .map((d) => `    <document>\n${camposXml(CAMPOS_DATASET.documentos, d, 3)}    </document>\n`)
+    .join('');
+  const contenido =
+    cabeceraXml({ seccion: SECCION_DOCUMENTOS, unidad, registros: ordenados.length, generadoEn }) +
+    (cuerpo === '' ? '  <documents/>\n' : `  <documents>\n${cuerpo}  </documents>\n`) +
+    CIERRE_XML;
+  return { contenido, registros: ordenados.length };
 }
