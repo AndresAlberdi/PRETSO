@@ -3,6 +3,7 @@ import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -306,6 +307,10 @@ describe('publicación: alta de propuestas', () => {
     ['registroId vacío', { registroId: '' }],
     ['registroId que no es cadena', { registroId: 5 }],
     ['registroId de 1501 caracteres', { registroId: 'a'.repeat(1501) }],
+    ['registroId con «/»', { registroId: 'a/b' }],
+    ['registroId «.»', { registroId: '.' }],
+    ['registroId «..»', { registroId: '..' }],
+    ['registroId reservado __.*__', { registroId: '__reservado__' }],
     ['alta sin datos', { datos: null }],
     ['alta con antes', { antes: { valor: 0 } }],
     ['edición sin datos', { tipo: 'edicion', datos: null, antes: { valor: 0 } }],
@@ -386,6 +391,13 @@ describe('publicación: cambio de estado de propuestas', () => {
     }
   }
 
+  it('revisión activa: sin correo en el token no se cambia el estado', async () => {
+    await sembrar(ACTIVA)
+    const sinCorreo = { admin: true, reviewer: true }
+    await assertFails(actualizar(sinCorreo, revision('publicada', 'desconocido')))
+    await assertFails(actualizar(sinCorreo, revision('descartada', 'desconocido')))
+  })
+
   it('el lector que figura como autor no descarta', async () => {
     await sembrar(ACTIVA, { autor: LECTOR.email })
     await assertFails(actualizar(LECTOR, revision('descartada', LECTOR.email)))
@@ -403,6 +415,7 @@ describe('publicación: cambio de estado de propuestas', () => {
     ['cambiar registroId', revision('publicada', REVISOR.email, { registroId: 'r2' })],
     ['clave extra', revision('publicada', REVISOR.email, { extra: 1 })],
     ['solo cambiar datos', { datos: { valor: 9 } }],
+    ['borrar datos con deleteField', revision('publicada', REVISOR.email, { datos: deleteField() })],
     ['revisadaPor ajeno', revision('publicada', ADMIN.email)],
     ['hora del cliente', { estado: 'publicada', revisadaPor: REVISOR.email, revisadaEn: Timestamp.fromMillis(0) }],
     ['sin revisadaPor', { estado: 'publicada', revisadaEn: serverTimestamp() }],

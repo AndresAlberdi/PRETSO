@@ -84,6 +84,11 @@ service cloud.firestore {
         && d.coleccion in ['companias', 'manejo_de_caja', 'salarios', 'corpus_christi',
           'indicadores', 'transacciones', 'documentos', 'bibliografia']
         && d.registroId is string && d.registroId.size() > 0 && d.registroId.size() <= 1500
+        // Id de documento válido: sin «/», distinto de «.» y «..», y fuera del
+        // patrón reservado __.*__.
+        && d.registroId.matches('[^/]+')
+        && !(d.registroId in ['.', '..'])
+        && !d.registroId.matches('(?s)__.*__')
         && ((d.tipo == 'borrado' && d.datos == null) || (d.tipo != 'borrado' && d.datos is map))
         && ((d.tipo == 'alta' && d.antes == null) || (d.tipo != 'alta' && d.antes is map))
         && d.estado == 'pendiente'
