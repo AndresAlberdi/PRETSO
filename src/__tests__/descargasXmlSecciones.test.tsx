@@ -218,8 +218,8 @@ describe('Siglas compartidas entre compañías', () => {
   }
 
   it.each([
-    ['Remuneraciones', <Salarios />, '/salarios'],
-    ['Manejo de caja', <ManejoCaja />, '/caja'],
+    ['Remuneraciones', <Salarios key="s" />, '/salarios'],
+    ['Manejo de caja', <ManejoCaja key="c" />, '/caja'],
   ])('lista de %s: cada registro sale una sola vez y con su compañía', async (_n, pagina, ruta) => {
     abrir(pagina, ruta);
     await screen.findByText('Mostrando 2 registros');
@@ -232,8 +232,8 @@ describe('Siglas compartidas entre compañías', () => {
   });
 
   it.each([
-    ['Remuneraciones', <Salarios />, '/salarios?compania=5', 'Descargar este trato (XML)'],
-    ['Manejo de caja', <ManejoCaja />, '/caja?compania=5', 'Descargar esta caja (XML)'],
+    ['Remuneraciones', <Salarios key="s" />, '/salarios?compania=5', 'Descargar este trato (XML)'],
+    ['Manejo de caja', <ManejoCaja key="c" />, '/caja?compania=5', 'Descargar esta caja (XML)'],
   ])('detalle de %s: un XML con las filas visibles y el encabezado de la compañía seleccionada', async (_n, pagina, ruta, boton) => {
     // En este orden la sigla heredada resolvería a la otra compañía si se usara la lista completa.
     colecciones.companias = [...compartidas].reverse();
