@@ -8,6 +8,8 @@ import { SECCIONES } from "../utils/secciones";
 import { contar } from "../utils/anuncios";
 import { buscarEnIndice } from "../utils/busquedaGuia/indiceBusqueda";
 import { enlaceSeccion } from "../utils/busquedaGuia/rutas";
+import BotonDescargaXml from "../components/BotonDescargaXml";
+import { archivosDeColeccion, blobConsulta, datosDesdeIndice, nombreDescarga, unidadConsulta, type ColeccionConsulta } from "../utils/dataset/consultas";
 
 const MENSAJE_ERROR = 'No se pudo cargar la base de datos para la búsqueda. Inténtelo de nuevo más tarde.';
 
@@ -71,6 +73,16 @@ export default function Busqueda() {
       {resuelto && resultados.length > 0 && (
         <div style={{ marginTop: '2rem' }}>
           <h2>Secciones con «{crudo}»</h2>
+          <BotonDescargaXml
+            key={crudo}
+            texto="Descargar resultados (ZIP con XML)"
+            generar={async () => {
+              const ahora = new Date();
+              const datos = datosDesdeIndice(indice!);
+              const archivos = resultados.flatMap(r => archivosDeColeccion(r.coleccion as ColeccionConsulta, r.registros.map(x => x.registro), datos, ahora, unidadConsulta(crudo)));
+              return { nombre: nombreDescarga(['busqueda', crudo], ahora, 'zip'), blob: await blobConsulta(archivos, 'zip', ahora) };
+            }}
+          />
           <ol className="lista-secciones">
             {resultados.map((r, i) => (
               <li key={r.coleccion}><Link to={enlaceSeccion(r.coleccion, crudo)} className="fila-seccion">

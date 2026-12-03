@@ -40,6 +40,13 @@ describe('toAccountSummary', () => {
     expect(toAccountSummary(usuario({ customClaims: { admin: 'true' } })).role).toBe('none');
   });
 
+  it('rol revisor: solo reviewer booleano junto con admin', () => {
+    expect(toAccountSummary(usuario({ customClaims: { admin: true, reviewer: true } })).role).toBe('reviewer');
+    expect(toAccountSummary(usuario({ customClaims: { admin: true, reviewer: 'true' } })).role).toBe('admin');
+    expect(toAccountSummary(usuario({ customClaims: { reviewer: true } })).role).toBe('none');
+    expect(toAccountSummary(usuario({ customClaims: { reader: true, reviewer: true } })).role).toBe('reader');
+  });
+
   it('proveedores: google, password y otro, sin duplicados', () => {
     const u = usuario({ providerData: [{ providerId: 'google.com' }, { providerId: 'password' }, { providerId: 'phone' }, { providerId: 'phone' }] });
     expect(toAccountSummary(u).providers).toEqual(['google', 'password', 'other']);
@@ -92,7 +99,7 @@ describe('listAccounts', () => {
     expect(r.truncated).toBe(true);
   });
 
-  it('orden: admin, lector, sin rol; por correo y sin correo al final', async () => {
+  it('orden: revisor, admin, lector, sin rol; por correo y sin correo al final', async () => {
     const r = await listAccounts({ admin: true }, async () => ({
       users: [
         usuario({ email: 'z@example.com', customClaims: { reader: true } }),
@@ -100,10 +107,11 @@ describe('listAccounts', () => {
         usuario({ email: 'b@example.com', customClaims: { admin: true } }),
         usuario({ email: 'a@example.com' }),
         usuario({ email: 'a@example.com', customClaims: { reader: true } }),
+        usuario({ email: 'y@example.com', customClaims: { admin: true, reviewer: true } }),
       ],
     }));
     expect(r.accounts.map((a) => `${a.role}:${a.email}`)).toEqual([
-      'admin:b@example.com', 'admin:null', 'reader:a@example.com', 'reader:z@example.com', 'none:a@example.com',
+      'reviewer:y@example.com', 'admin:b@example.com', 'admin:null', 'reader:a@example.com', 'reader:z@example.com', 'none:a@example.com',
     ]);
   });
 

@@ -4,6 +4,10 @@ import type { User } from 'firebase/auth';
 export interface AdminContextProps {
   isAdmin: boolean;
   isReader: boolean;
+  // Rol revisor: solo vale junto con `admin`.
+  isReviewer: boolean;
+  // Revisión previa activa (config/publicacion); solo se lee para administradores.
+  revisionPrevia: boolean;
   // Verdadero mientras no se resuelve el estado de sesión y el claim.
   adminLoading: boolean;
   isEditMode: boolean;
@@ -17,6 +21,8 @@ export interface AdminContextProps {
 export const AdminContext = createContext<AdminContextProps>({
   isAdmin: false,
   isReader: false,
+  isReviewer: false,
+  revisionPrevia: false,
   adminLoading: true,
   isEditMode: false,
   setIsEditMode: () => {},

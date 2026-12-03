@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import GenericCreateModal from '../components/GenericCreateModal';
+import type { ColeccionCorpus } from '../utils/publicacion/escritor';
 import GenericEditModal from '../components/GenericEditModal';
 
 const colecciones: Record<string, any[]> = {
@@ -84,7 +85,7 @@ async function abrirAlta(opciones: { coleccion?: string; onClose?: () => void } 
     <Arnes etiqueta="Nuevo Registro">
       {cerrar => (
         <GenericCreateModal
-          collectionName={opciones.coleccion ?? 'bibliografia'}
+          collectionName={(opciones.coleccion ?? 'bibliografia') as ColeccionCorpus}
           onClose={() => { onClose(); cerrar(); }}
           onCreated={vi.fn()}
         />

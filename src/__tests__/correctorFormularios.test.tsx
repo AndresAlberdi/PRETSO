@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import GenericCreateModal from '../components/GenericCreateModal';
+import type { ColeccionCorpus } from '../utils/publicacion/escritor';
 import GenericEditModal from '../components/GenericEditModal';
 import SearchBar from '../components/SearchBar';
 
@@ -35,7 +36,7 @@ const ESPERADOS: Record<string, number> = {
 describe('alta: corrector ortográfico en los campos de texto', () => {
   for (const c of Object.keys(ESPERADOS)) {
     it(`${c}: todo campo de texto lleva corrector, salvo la sigla`, async () => {
-      render(<GenericCreateModal collectionName={c} onClose={vi.fn()} onCreated={vi.fn()} />);
+      render(<GenericCreateModal collectionName={c as ColeccionCorpus} onClose={vi.fn()} onCreated={vi.fn()} />);
       await screen.findByRole('button', { name: 'Crear registro' });
       if (c === 'corpus_christi') fireEvent.click(screen.getByLabelText('Nueva ciudad'));
       const campos = document.body.querySelectorAll<HTMLElement>('textarea, input[type="text"]');

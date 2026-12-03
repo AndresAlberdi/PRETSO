@@ -1,6 +1,6 @@
 import EditToggle from "../components/EditToggle";
 import { useEffect, useState, useMemo } from "react";
-import { collection, getDocs, query, deleteDoc, doc, updateDoc } from "firebase/firestore";
+import { collection, getDocs, query } from "firebase/firestore";
 import { db } from "../firebase";
 import TransactionModal from "../components/TransactionModal";
 import DocumentModal from "../components/DocumentModal";
@@ -11,7 +11,11 @@ import { useCanEdit } from "../hooks/useCanEdit";
 import CeldaAdmin from "../components/CeldaAdmin";
 import ConfirmModal from "../components/ConfirmModal";
 import { codigoError } from "../utils/codigoError";
-import { logAction } from "../utils/audit";
+import { escribirBorrado, escribirEdicion } from "../utils/publicacion/escritor";
+import { useDebeProponer } from "../hooks/useDebeProponer";
+import { usePropuestasPendientes } from "../hooks/usePropuestasPendientes";
+import { AvisoRevision, MarcaPendiente } from "../components/AvisoRevision";
+import { CambioPendienteError } from "../utils/publicacion/propuestas";
 import GenericCreateModal from "../components/GenericCreateModal";
 import GenericEditModal from "../components/GenericEditModal";
 import { useSortableTable } from "../hooks/useSortableTable";
@@ -25,6 +29,9 @@ import DetailsModal from "../components/DetailsModal";
 import { useTerminoBusqueda, useNavegacionGuia } from "../hooks/useTerminoBusqueda";
 import { useCoincidenciasSeccion } from "../hooks/useIndiceBusqueda";
 import { useDesplazarACoincidencia } from "../hooks/useDesplazarACoincidencia";
+import BotonDescargaXml from "../components/BotonDescargaXml";
+import { archivosDeColeccion, blobConsulta, nombreDescarga, unidadConsulta } from "../utils/dataset/consultas";
+import { leerDatosConsulta } from "../utils/dataset/datosConsulta";
 
 // Fila del listado inicial: una compañía o un grupo de empleadores «otro» (mismo nombre, temporadas y ámbito).
 interface FilaEmpleador {
@@ -56,6 +63,8 @@ export default function Salarios() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   const [recordToEdit, setRecordToEdit] = useState<any | null>(null);
+  const debeProponer = useDebeProponer();
+  const revision = usePropuestasPendientes('salarios');
 
   // La selección se deriva de la URL (también cuando el parámetro falta: botón Atrás).
   const selectedCompId = parametros.get("compania");
@@ -102,27 +111,37 @@ export default function Salarios() {
   const handleDelete = async () => {
     if (!recordToDelete) return;
     try {
-      await deleteDoc(doc(db, "salarios", recordToDelete.id));
-      await logAction('DELETE', 'salarios', recordToDelete.id, recordToDelete);
+      const resultado = await escribirBorrado('salarios', recordToDelete.id, recordToDelete, debeProponer);
+      if (resultado.modo === 'propuesto') {
+        revision.anunciar('borrado', recordToDelete.id);
+        setRecordToDelete(null);
+        return;
+      }
       setData(data.filter(d => d.id !== recordToDelete.id));
       setRecordToDelete(null);
     } catch (error) {
       console.error('No se pudo borrar el registro:', codigoError(error));
       setRecordToDelete(null);
-      setErrorOperacion('No se pudo borrar el registro. Inténtelo de nuevo.');
+      setErrorOperacion(error instanceof CambioPendienteError ? error.message : 'No se pudo borrar el registro. Inténtelo de nuevo.');
     }
   };
 
   const handleSave = async (updatedRecord: any) => {
     try {
       const { id, ...dataToSave } = updatedRecord;
-      await updateDoc(doc(db, "salarios", id), dataToSave);
-      await logAction('EDIT', 'salarios', id, dataToSave);
+      const resultado = await escribirEdicion('salarios', id, dataToSave, recordToEdit, debeProponer);
+      if (resultado.modo === 'propuesto') {
+        revision.anunciar('edicion', id);
+        setRecordToEdit(null);
+        return;
+      }
       setData(data.map(d => d.id === id ? updatedRecord : d).sort(
         (a, b) => Number(a["Indicador de registro"] || 0) - Number(b["Indicador de registro"] || 0)
       ));
       setRecordToEdit(null);
     } catch (error) {
+      // El formulario muestra este motivo en su propio aviso.
+      if (error instanceof CambioPendienteError) throw error;
       console.error('No se pudo actualizar el registro:', codigoError(error));
       alert("Error al actualizar el registro.");
     }
@@ -255,7 +274,27 @@ export default function Salarios() {
       )}
 
       {!loading && !haySeleccion && !mensajeBusqueda && <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Mostrando {sortedFilteredCompanias.length} registros</p>}
+      {!loading && !haySeleccion && !mensajeBusqueda && sortedFilteredCompanias.length > 0 && (
+        <BotonDescargaXml
+          key={JSON.stringify([crudo, filterCompania, filterTemporada, filterAmbito])}
+          texto="Descargar resultados (ZIP con XML)"
+          generar={async () => {
+            const ahora = new Date();
+            const datos = await leerDatosConsulta();
+            // Cada registro se resuelve una sola vez contra la lista completa: una sigla compartida no lo duplica.
+            const visibles = new Set<unknown>(sortedFilteredCompanias.map(f => f.compania).filter(Boolean));
+            const filas = [
+              ...data.filter(d => visibles.has(resolverCompania(d["Sigla Compañía"], companias))),
+              ...sortedFilteredCompanias.flatMap(f => f.grupo?.registros ?? []),
+            ];
+            // El generador resuelve con la misma lista y el mismo orden que la pantalla.
+            const archivos = archivosDeColeccion('salarios', filas, { ...datos, companias }, ahora, unidadConsulta(crudo));
+            return { nombre: nombreDescarga(['remuneraciones', 'resultados'], ahora, 'zip'), blob: await blobConsulta(archivos, 'zip', ahora) };
+          }}
+        />
+      )}
 
+      <AvisoRevision revision={revision} />
       {loading ? <p>Cargando datos...</p> : !haySeleccion ? (
         <div>
           <div className="fila-filtros">
@@ -336,6 +375,20 @@ export default function Salarios() {
             <p style={{ color: 'var(--text-muted)' }}>{guia.estado === 'cargando' ? 'Buscando…' : 'No se pudo realizar la búsqueda.'}</p>
           )}
           <div style={{ marginBottom: '1rem' }}><p style={{ color: 'var(--text-muted)' }}>{sortedDetailData.length} registros para {siglaSeleccionada}</p></div>
+          {seleccionResuelta && sortedDetailData.length > 0 && (
+            <BotonDescargaXml
+              key={JSON.stringify([crudo, claveSeleccion])}
+              texto="Descargar este trato (XML)"
+              generar={async () => {
+                const ahora = new Date();
+                const datos = await leerDatosConsulta();
+                // La compañía seleccionada es la unidad: con una sigla compartida no se reparten las filas.
+                const apoyo = companiaSeleccionada ? { ...datos, companias: [companiaSeleccionada] } : datos;
+                const archivos = archivosDeColeccion('salarios', sortedDetailData, apoyo, ahora, unidadConsulta(crudo));
+                return { nombre: nombreDescarga(['remuneraciones', siglaSeleccionada], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
+              }}
+            />
+          )}
           <table className="sortable">
             <caption className="visually-hidden">{`Remuneraciones de ${siglaSeleccionada}`}</caption>
             <thead>
@@ -356,7 +409,7 @@ export default function Salarios() {
                 const r = termino ? guia.porId.get(String(row.id)) : undefined;
                 return (
                 <tr key={row.id} className={r ? CLASE_FILA_COINCIDENCIA : undefined}>
-                  <td><Resaltado texto={row["Ciudad"]} termino={termino} /></td>
+                  <td><Resaltado texto={row["Ciudad"]} termino={termino} /><MarcaPendiente revision={revision} id={row.id} /></td>
                   <td><Resaltado texto={row["Año"]} termino={termino} anio /></td>
                   <td><Resaltado texto={row["Beneficiario "]} termino={termino} /></td>
                   <td><Resaltado texto={row["Encargo"]} termino={termino} /></td>
@@ -399,6 +452,7 @@ export default function Salarios() {
         <GenericCreateModal 
           collectionName="salarios"
           onClose={() => setIsCreateOpen(false)}
+          onProposed={id => revision.anunciar('alta', id)}
           onCreated={(newRecord) => {
             setData(prev => [...prev, newRecord].sort(
               (a, b) => Number(a["Indicador de registro"] || 0) - Number(b["Indicador de registro"] || 0)

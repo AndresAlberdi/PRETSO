@@ -24,7 +24,7 @@ El código fuente del frontend sigue una estructura modular orientada a componen
 - `/src/context/`: Contextos globales de React. `AdminContext` maneja el estado de la sesión, los permisos y habilita/deshabilita funciones de edición (modo lectura o administrador).
 - `/src/pages/`: Componentes principales de enrutamiento que representan las vistas completas (ManejoCaja, Salarios, CorpusChristi, etc.).
 - `/src/hooks/`: Hooks personalizados de React, destacando `useSortableTable` para unificar la lógica de ordenamiento de tablas.
-- `/src/utils/`: Funciones puras compartidas (limpieza de datos de Firebase `utils.ts`, sistema de logs de auditoría `audit.ts`, `dataset/` para el ZIP de XML, `busquedaGuia/` para la búsqueda guiada, `backup.ts` para el volcado XML y la copia a Drive).
+- `/src/utils/`: Funciones puras compartidas (limpieza de datos de Firebase `utils.ts`, sistema de logs de auditoría `audit.ts`, `dataset/` para el ZIP de XML y las descargas de consulta, `busquedaGuia/` para la búsqueda guiada, `backup.ts` para el volcado XML y la copia a Drive).
 - `/functions/`: Cloud Functions (TypeScript, proyecto npm propio).
 - `/scripts/`: utilidades operativas en Python (por ejemplo `asignar_claim_admin.py`).
 - `/src/__tests__`: Batería de pruebas automatizadas (Vitest + jsdom).

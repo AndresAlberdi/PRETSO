@@ -13,6 +13,7 @@ const SECCIONES: Record<string, string> = {
   '/documentos': 'Documentos',
   '/auditoria': 'Auditoría',
   '/administracion': 'Administración',
+  '/revision': 'Cambios pendientes de publicación',
   '/usuarios': 'Usuarios',
   '/aviso-legal': 'Aviso legal',
   '/privacidad': 'Privacidad',

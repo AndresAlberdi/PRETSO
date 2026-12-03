@@ -43,6 +43,13 @@ describe('AccountList', () => {
     expect(within(filas[3]).getByText('—')).toBeTruthy();
   });
 
+  it('muestra la etiqueta «Revisor»', async () => {
+    llamada.mockResolvedValue({ data: { truncated: false, accounts: [cuenta({ role: 'reviewer' })] } });
+    render(<AccountList refreshSignal={0} />);
+    const tabla = await screen.findByRole('table');
+    expect(within(tabla).getByText('Revisor')).toBeTruthy();
+  });
+
   it('no muestra campos fuera del contrato (uid)', async () => {
     llamada.mockResolvedValue({ data: { truncated: false, accounts: [cuenta({ uid: 'UID-SECRETO' })] } });
     render(<AccountList refreshSignal={0} />);

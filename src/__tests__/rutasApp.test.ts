@@ -17,13 +17,13 @@ const sinEspacios = (t: string) => t.replace(/\s+/g, '');
 
 describe('rutas de App.tsx', () => {
   it('declara las rutas esperadas', () => {
-    for (const p of ['/buscar', '/', '/agregar', '/transacciones', '/documentos', '/auditoria', '/administracion', '/usuarios',
+    for (const p of ['/buscar', '/', '/agregar', '/transacciones', '/documentos', '/auditoria', '/administracion', '/revision', '/usuarios',
       '/caja', '/salarios', '/corpus', '/indicadores', '/companias', '/bibliografia', '/aviso-legal', '/privacidad', '/cookies', '/accesibilidad', '/creditos', '*']) {
       expect(R.has(p), p).toBe(true);
     }
   });
 
-  it.each(['/agregar', '/transacciones', '/documentos', '/auditoria', '/administracion', '/usuarios'])(
+  it.each(['/agregar', '/transacciones', '/documentos', '/auditoria', '/administracion', '/revision', '/usuarios'])(
     '%s anida ProtectedRoute, ReaderRoute y AdminRoute en ese orden',
     (p) => {
       const t = R.get(p)!;
