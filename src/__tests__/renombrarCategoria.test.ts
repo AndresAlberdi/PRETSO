@@ -29,7 +29,7 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 import {
-  validarNuevoNombreCategoria, renombrarCategoria, RenombreParcialError, MAX_LONGITUD_CATEGORIA,
+  validarNuevoNombreCategoria, renombrarCategoria, RenombreParcialError, MAX_LONGITUD_CATEGORIA, TAMANO_LOTE,
 } from '../utils/renombrarCategoria';
 import { versionIndice } from '../utils/busquedaGuia/cargaIndice';
 
@@ -56,13 +56,17 @@ describe('validarNuevoNombreCategoria', () => {
 });
 
 describe('renombrarCategoria', () => {
-  it('consulta por la categoría anterior y con 401 documentos hace 3 commits de 200, 200 y 1', async () => {
-    ids = Array.from({ length: 401 }, (_, i) => `d${i}`);
+  it('el tamaño de lote respeta los 20 accesos de las reglas, a 2 por indicador', () => {
+    expect(TAMANO_LOTE).toBe(9);
+    expect(TAMANO_LOTE * 2).toBeLessThanOrEqual(20);
+  });
+  it('consulta por la categoría anterior y con 19 documentos hace 3 commits de 9, 9 y 1', async () => {
+    ids = Array.from({ length: 19 }, (_, i) => `d${i}`);
     const n = await renombrarCategoria('Pan', ' Panes ');
-    expect(n).toBe(401);
+    expect(n).toBe(19);
     expect(where).toHaveBeenCalledWith('Categorías', '==', 'Pan');
-    expect(lotes.map(l => l.updates.length)).toEqual([200, 200, 1]);
-    expect(lotes.map(l => l.sets.length)).toEqual([200, 200, 1]);
+    expect(lotes.map(l => l.updates.length)).toEqual([9, 9, 1]);
+    expect(lotes.map(l => l.sets.length)).toEqual([9, 9, 1]);
     lotes.forEach(l => expect(l.commit).toHaveBeenCalledTimes(1));
     expect(lotes[0].updates[0]).toEqual(['indicadores/d0', { 'Categorías': 'Panes' }]);
   });
@@ -77,12 +81,12 @@ describe('renombrarCategoria', () => {
     });
   });
   it('si falla el segundo lote informa RENOMBRE_PARCIAL con los ids actualizados', async () => {
-    ids = Array.from({ length: 401 }, (_, i) => `d${i}`);
+    ids = Array.from({ length: 19 }, (_, i) => `d${i}`);
     falloEnLote = 1;
     const error = await renombrarCategoria('Pan', 'Panes').catch(e => e);
     expect(error).toBeInstanceOf(RenombreParcialError);
     expect(error.code).toBe('RENOMBRE_PARCIAL');
-    expect(error.actualizados).toHaveLength(200);
+    expect(error.actualizados).toHaveLength(9);
     expect(error.actualizados[0]).toBe('d0');
     expect(lotes).toHaveLength(2);
   });
@@ -98,7 +102,7 @@ describe('renombrarCategoria', () => {
     expect(lotes).toHaveLength(0);
   });
   it('invalida el índice de búsqueda tras cada lote confirmado, también en el parcial', async () => {
-    ids = Array.from({ length: 401 }, (_, i) => `d${i}`);
+    ids = Array.from({ length: 19 }, (_, i) => `d${i}`);
     falloEnLote = 2;
     const antes = versionIndice();
     await renombrarCategoria('Pan', 'Panes').catch(() => undefined);

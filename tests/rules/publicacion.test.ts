@@ -453,9 +453,9 @@ describe('publicación: cambio de estado de propuestas', () => {
   }
 })
 
-// Mismo lote que escribe renombrarCategoria: 200 indicadores más 200 entradas de bitácora.
-describe('publicación: lote de 200 indicadores', () => {
-  const TOTAL = 200
+// Mismo lote que escribe renombrarCategoria: TAMANO_LOTE (9) indicadores más 9 entradas de bitácora.
+describe('publicación: lote de 9 indicadores', () => {
+  const TOTAL = 9
   const sembrarLote = (config: Configuracion) =>
     entorno.sembrar(async (db) => {
       if (config !== undefined) await setDoc(doc(db, 'config/publicacion'), config)
@@ -497,6 +497,34 @@ describe('publicación: lote de 200 indicadores', () => {
     await sembrarLote(ACTIVA)
     await assertFails(renombrar(ADMIN))
   })
+})
+
+describe('publicación: lote de entradas de bitácora', () => {
+  const casos: Array<[string, Configuracion, Claims & { email: string }]> = [
+    ['sin documento de configuración, administrador', undefined, ADMIN],
+    ['revisionPrevia false, administrador', { revisionPrevia: false }, ADMIN],
+    ['revisión activa, revisor', ACTIVA, REVISOR],
+  ]
+  for (const [nombre, config, claims] of casos) {
+    for (const total of [21, 200]) {
+      it(`${nombre}: confirma ${total} altas en logs`, async () => {
+        await sembrar(config)
+        const db = contexto(claims)
+        const lote = writeBatch(db)
+        for (let i = 0; i < total; i++) {
+          lote.set(doc(collection(db, 'logs')), {
+            action: 'EDIT',
+            collection: 'indicadores',
+            recordId: `i${i}`,
+            user: claims.email,
+            timestamp: serverTimestamp(),
+            details: null,
+          })
+        }
+        await assertSucceeds(lote.commit())
+      })
+    }
+  }
 })
 
 describe('publicación: transacción de publicación', () => {

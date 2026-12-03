@@ -1,7 +1,7 @@
 // Ejecuta el código real del cliente (escritor y propuestas) contra las reglas del emulador:
 // confirma que lo que escribe la interfaz con la revisión activa es aceptado.
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { collection, doc, getDoc, getDocs, setDoc, Timestamp, type DocumentReference, type Firestore } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, setDoc, Timestamp, writeBatch, type DocumentReference, type Firestore } from 'firebase/firestore'
 import { crearEntorno } from './helpers.ts'
 
 const sesion = vi.hoisted(() => ({ db: undefined as unknown, email: 'admin@example.com' }))
@@ -29,6 +29,7 @@ interface Propuestas {
 // Rutas en variables: el código de la interfaz se verifica con tsconfig.app, no con el de estas pruebas.
 const RUTA_ESCRITOR = '../../src/utils/publicacion/escritor.ts'
 const RUTA_PROPUESTAS = '../../src/utils/publicacion/propuestas.ts'
+const RUTA_RENOMBRAR = '../../src/utils/renombrarCategoria.ts'
 let escritor: Escritor
 let propuestas: Propuestas
 
@@ -83,6 +84,36 @@ describe('cliente: proponer con la revisión activa', () => {
       expect((await propuestas.leerRegistrosPendientes(nombre)).sort()).toEqual([ref.id, 'r1', 'r2'].sort())
       expect(await propuestas.leerAltasPendientes(nombre)).toEqual([{ registroId: ref.id, datos: { Num: 4, Nulo: null } }])
       await expect(escritor.escribirBorrado(nombre, 'r1', { id: 'r1' }, true)).rejects.toMatchObject({ code: 'CAMBIO_PENDIENTE' })
+    })
+  }
+})
+
+describe('cliente: renombrado completo de una categoría', () => {
+  const TOTAL = 200
+  const casos: Array<[string, { revisionPrevia: boolean } | undefined, Datos]> = [
+    ['sin documento de configuración, administrador', undefined, { admin: true }],
+    ['revisionPrevia false, administrador', { revisionPrevia: false }, { admin: true }],
+    ['revisión activa, revisor', { revisionPrevia: true }, { admin: true, reviewer: true }],
+  ]
+  for (const [nombre, config, claims] of casos) {
+    it(`${nombre}: renombra ${TOTAL} indicadores en varios lotes, con su bitácora`, async () => {
+      await entorno.sembrar(async (db) => {
+        if (config !== undefined) await setDoc(doc(db, 'config/publicacion'), config)
+        const lote = writeBatch(db)
+        for (let i = 0; i < TOTAL; i++) lote.set(doc(db, `indicadores/i${i}`), { 'Categorías': 'Pan' })
+        await lote.commit()
+      })
+      const db = entorno.env()
+        .authenticatedContext('admin', { ...claims, email: sesion.email })
+        .firestore() as unknown as Firestore
+      sesion.db = db
+      const { renombrarCategoria } = (await import(/* @vite-ignore */ RUTA_RENOMBRAR)) as {
+        renombrarCategoria: (anterior: string, nuevo: string) => Promise<number>
+      }
+      expect(await renombrarCategoria('Pan', 'Panes')).toBe(TOTAL)
+      const indicadores = await getDocs(collection(db, 'indicadores'))
+      expect(indicadores.docs.filter((d) => d.data()['Categorías'] === 'Panes')).toHaveLength(TOTAL)
+      expect((await getDocs(collection(db, 'logs'))).size).toBe(TOTAL)
     })
   }
 })

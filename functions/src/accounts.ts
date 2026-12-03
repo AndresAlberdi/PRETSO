@@ -1,7 +1,7 @@
 // Lógica pura de la lista de cuentas (sin firebase-admin ni firebase-functions): se prueba con el
 // Vitest de la raíz (tests/functions). index.ts solo la envuelve en la función callable.
 
-export type AccountRole = "admin" | "reader" | "none";
+export type AccountRole = "reviewer" | "admin" | "reader" | "none";
 export type AccountProvider = "google" | "password" | "other";
 
 export interface AccountSummary {
@@ -50,7 +50,8 @@ export function assertAdmin(token: Record<string, unknown> | undefined): void {
 }
 
 function roleOf(claims: Record<string, unknown> | undefined): AccountRole {
-  if (claims?.admin === true) return "admin";
+  // `reviewer` solo vale junto con `admin` (igual que firestore.rules).
+  if (claims?.admin === true) return claims.reviewer === true ? "reviewer" : "admin";
   if (claims?.reader === true) return "reader";
   return "none";
 }
@@ -81,7 +82,7 @@ export function toAccountSummary(user: AuthUserLike): AccountSummary {
   };
 }
 
-const ROLE_ORDER: Record<AccountRole, number> = { admin: 0, reader: 1, none: 2 };
+const ROLE_ORDER: Record<AccountRole, number> = { reviewer: 0, admin: 1, reader: 2, none: 3 };
 
 function compareAccounts(a: AccountSummary, b: AccountSummary): number {
   if (ROLE_ORDER[a.role] !== ROLE_ORDER[b.role]) return ROLE_ORDER[a.role] - ROLE_ORDER[b.role];
