@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { collection, getDocs, query, deleteDoc, doc, where } from "firebase/firestore";
+import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "../firebase";
 import { cleanFirebaseData } from "../utils";
 import { useCanLoad } from "../hooks/useCanEdit";
@@ -7,11 +7,11 @@ import CeldaAdmin from "../components/CeldaAdmin";
 import ConfirmModal from "../components/ConfirmModal";
 import { codigoError } from "../utils/codigoError";
 import BusyModal from "../components/BusyModal";
-import { logAction } from "../utils/audit";
+import { escribirBorrado, escribirEdicion } from "../utils/publicacion/escritor";
+import { useDebeProponer } from "../hooks/useDebeProponer";
 import GenericCreateModal from "../components/GenericCreateModal";
 import GenericEditModal from "../components/GenericEditModal";
 import DocumentModal from "../components/DocumentModal";
-import { updateDoc } from "firebase/firestore";
 import { useSortableTable } from "../hooks/useSortableTable";
 import SortableTh from "../components/SortableTh";
 import SearchBar, { type SearchFilter } from "../components/SearchBar";
@@ -39,6 +39,7 @@ export default function Transacciones() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [recordToEdit, setRecordToEdit] = useState<any | null>(null);
+  const debeProponer = useDebeProponer();
   const [activeDoc, setActiveDoc] = useState<string | number | null>(null);
 
   const [filters, setFilters] = useState<SearchFilter[]>([]);
@@ -94,8 +95,7 @@ export default function Transacciones() {
   const handleDelete = async () => {
     if (!recordToDelete) return;
     try {
-      await deleteDoc(doc(db, "transacciones", recordToDelete.id));
-      await logAction('DELETE', 'transacciones', recordToDelete.id, recordToDelete);
+      await escribirBorrado('transacciones', recordToDelete.id, recordToDelete, debeProponer);
       setData(data.filter(d => d.id !== recordToDelete.id));
       setRecordToDelete(null);
     } catch (error) {
@@ -108,8 +108,7 @@ export default function Transacciones() {
   const handleSave = async (updatedRecord: any) => {
     try {
       const { id, ...dataToSave } = updatedRecord;
-      await updateDoc(doc(db, "transacciones", id), dataToSave);
-      await logAction('EDIT', 'transacciones', id, dataToSave);
+      await escribirEdicion('transacciones', id, dataToSave, recordToEdit, debeProponer);
       setData(data.map(d => d.id === id ? updatedRecord : d).sort(
         (a, b) => Number(a["Num"] || 0) - Number(b["Num"] || 0)
       ));

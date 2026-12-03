@@ -1,7 +1,7 @@
 
 import EditToggle from "../components/EditToggle";
 import { useEffect, useMemo, useState } from "react";
-import { collection, getDocs, query, deleteDoc, doc } from "firebase/firestore";
+import { collection, getDocs, query } from "firebase/firestore";
 import { db } from "../firebase";
 import { cleanFirebaseData } from "../utils";
 import { useCanEdit } from "../hooks/useCanEdit";
@@ -9,10 +9,10 @@ import CeldaAdmin from "../components/CeldaAdmin";
 import ConfirmModal from "../components/ConfirmModal";
 import { codigoError } from "../utils/codigoError";
 import BusyModal from "../components/BusyModal";
-import { logAction } from "../utils/audit";
+import { escribirBorrado, escribirEdicion } from "../utils/publicacion/escritor";
+import { useDebeProponer } from "../hooks/useDebeProponer";
 import GenericCreateModal from "../components/GenericCreateModal";
 import GenericEditModal from "../components/GenericEditModal";
-import { updateDoc } from "firebase/firestore";
 import { useSortableTable } from "../hooks/useSortableTable";
 import SortableTh from "../components/SortableTh";
 import CampoBusqueda from "../components/CampoBusqueda";
@@ -33,6 +33,7 @@ export default function Bibliografia() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [recordToEdit, setRecordToEdit] = useState<any | null>(null);
+  const debeProponer = useDebeProponer();
 
   const { crudo, termino, fijar, quitar } = useTerminoBusqueda();
   const { estado: estadoBusqueda, porId, reintentar } = useCoincidenciasSeccion("bibliografia", termino);
@@ -67,8 +68,7 @@ export default function Bibliografia() {
   const handleDelete = async () => {
     if (!recordToDelete) return;
     try {
-      await deleteDoc(doc(db, "bibliografia", recordToDelete.id));
-      await logAction('DELETE', 'bibliografia', recordToDelete.id, recordToDelete);
+      await escribirBorrado('bibliografia', recordToDelete.id, recordToDelete, debeProponer);
       setData(data.filter(d => d.id !== recordToDelete.id));
       setRecordToDelete(null);
     } catch (error) {
@@ -81,8 +81,7 @@ export default function Bibliografia() {
   const handleSave = async (updatedRecord: any) => {
     try {
       const { id, ...dataToSave } = updatedRecord;
-      await updateDoc(doc(db, "bibliografia", id), dataToSave);
-      await logAction('EDIT', 'bibliografia', id, dataToSave);
+      await escribirEdicion('bibliografia', id, dataToSave, recordToEdit, debeProponer);
       setData(data.map(d => d.id === id ? updatedRecord : d).sort(
         (a, b) => String(a["Autores"] || '').localeCompare(String(b["Autores"] || ''))
       ));
