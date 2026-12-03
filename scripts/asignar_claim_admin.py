@@ -1,6 +1,8 @@
-"""Asigna o quita el custom claim `admin` (o `reader`, con --rol lector) a cuentas de Firebase Authentication.
+"""Asigna o quita el custom claim `admin` (o `reader` o `reviewer`, con --rol) a cuentas de Firebase Authentication.
 
 Sin --aplicar solo lee y muestra el cambio previsto; no escribe nada.
+--rol revisor (claim `reviewer`) solo se asigna a una cuenta que ya tiene `admin`.
+Al quitar `admin` se quita también `reviewer`, en la misma escritura.
 Nunca imprime uid, tokens ni credenciales.
 
 Uso:
@@ -8,6 +10,7 @@ Uso:
   python3 scripts/asignar_claim_admin.py --proyecto pretso-database --correo a@x.com --aplicar
   python3 scripts/asignar_claim_admin.py --proyecto pretso-database --correo a@x.com --quitar --aplicar
   python3 scripts/asignar_claim_admin.py --proyecto pretso-database --correo a@x.com --rol lector --aplicar
+  python3 scripts/asignar_claim_admin.py --proyecto pretso-database --correo a@x.com --rol revisor --aplicar
 """
 import argparse
 import os
@@ -18,7 +21,7 @@ from firebase_admin import auth, credentials
 from firebase_admin.exceptions import FirebaseError
 
 
-ROLES = {"admin": "admin", "lector": "reader"}
+ROLES = {"admin": "admin", "lector": "reader", "revisor": "reviewer"}
 
 
 def calcular_claims(actuales, quitar, clave="admin"):
@@ -47,7 +50,8 @@ def _crear_parser():
                         help="Quita el claim en lugar de asignarlo.")
     parser.add_argument("--rol", choices=sorted(ROLES), default="admin",
                         help="Rol a asignar o quitar: admin (claim admin, "
-                             "por defecto) o lector (claim reader).")
+                             "por defecto), lector (claim reader) o revisor "
+                             "(claim reviewer; exige admin previo).")
     return parser
 
 
@@ -99,6 +103,17 @@ def main(argv=None):
                   f"proveedores={proveedores} "
                   f"verificado={bool(usuario.email_verified)} "
                   f"deshabilitada={bool(usuario.disabled)}")
+            if (clave == "reviewer" and not args.quitar
+                    and actuales.get("admin") is not True):
+                print(f"{correo}: la cuenta no tiene el claim admin; asígnelo "
+                      "primero. No se asigna el rol revisor.")
+                codigo = max(codigo, 1)
+                continue
+            if clave == "admin" and args.quitar and "reviewer" in actuales:
+                nuevos = calcular_claims(nuevos, True, "reviewer")
+                cambia = True
+                print(f"{correo}: al quitar admin se quita también el claim "
+                      "reviewer, en la misma escritura")
             if not args.aplicar:
                 print(f"{correo}: (solo lectura, no se escribe)")
                 continue

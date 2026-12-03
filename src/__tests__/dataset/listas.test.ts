@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { construirEnlaces } from '../../utils/dataset/enlaces';
-import { generarBibliografia, generarIndiceCompanias, generarListaTransacciones } from '../../utils/dataset/listas';
+import { generarBibliografia, generarIndiceCompanias, generarListaDocumentos, generarListaTransacciones } from '../../utils/dataset/listas';
 import { contarAvisos, type DatosDataset } from '../../utils/dataset/tipos';
 
 const FECHA = new Date('2026-11-06T12:00:00.000Z');
@@ -181,5 +181,42 @@ describe('generarBibliografia', () => {
     expect(textos(doc, 'authors')).toEqual(['Álvarez', 'Zúñiga', '']);
     const vacio = parsear(generarBibliografia(datos({}), FECHA).archivos[0].contenido);
     expect(vacio.getElementsByTagName('bibliographies')[0].children).toHaveLength(0);
+  });
+});
+
+describe('generarListaDocumentos', () => {
+  it('sin documentos produce <documents/> y record_count 0', () => {
+    const r = generarListaDocumentos([], FECHA, 'Resultados de la consulta');
+    const doc = parsear(r.contenido);
+    expect(r.registros).toBe(0);
+    expect(r.contenido).toContain('  <documents/>\n');
+    expect(textos(doc, 'record_count')).toEqual(['0']);
+    expect(textos(doc, 'section')).toEqual(['Documentos']);
+  });
+
+  it('ordena por Doc y deja al final los que no tienen número', () => {
+    const r = generarListaDocumentos([{ Doc: '' , Documento: 'sin' }, { Doc: 10, Documento: 'diez' }, { Doc: 2, Documento: 'dos' }], FECHA, 'U');
+    expect(textos(parsear(r.contenido), 'document_text')).toEqual(['dos', 'diez', 'sin']);
+    expect(r.registros).toBe(3);
+  });
+});
+
+describe('parámetro unidad de las listas', () => {
+  const d = datos({ companias: [{ 'Sigla Compañía': 'A' }], bibliografia: [{ Autores: 'B' }], transacciones: [{ Num: 1 }] });
+
+  it('por omisión conserva el texto del dataset', () => {
+    expect(generarIndiceCompanias(d, FECHA).archivos[0].unidad).toBe('Todas las compañías');
+    expect(generarListaTransacciones(d, construirEnlaces(d), FECHA).archivos[0].unidad).toBe('Todas las transacciones');
+    expect(generarBibliografia(d, FECHA).archivos[0].unidad).toBe('Toda la bibliografía');
+  });
+
+  it('un valor propio llega a <unit>', () => {
+    for (const r of [
+      generarIndiceCompanias(d, FECHA, 'Consulta'),
+      generarListaTransacciones(d, construirEnlaces(d), FECHA, 'Consulta'),
+      generarBibliografia(d, FECHA, 'Consulta'),
+    ]) {
+      expect(textos(parsear(r.archivos[0].contenido), 'unit')).toEqual(['Consulta']);
+    }
   });
 });

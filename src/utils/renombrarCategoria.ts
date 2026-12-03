@@ -4,8 +4,9 @@ import { normalizarTexto } from "./filtrarRegistros";
 import { invalidarIndice } from "./busquedaGuia/cargaIndice";
 
 export const MAX_LONGITUD_CATEGORIA = 200;
-// Cada documento cuesta 2 escrituras (indicador y bitácora); el límite de Firestore es 500 por lote.
-const TAMANO_LOTE = 200;
+// Las reglas admiten 20 accesos get/exists por lote. En el peor caso (administrador con la revisión
+// apagada y config/publicacion presente) cada indicador cuesta 2 (exists y get); la bitácora, ninguno.
+export const TAMANO_LOTE = 9;
 const CAMPO = "Categorías";
 
 export type ErrorNombreCategoria = "vacio" | "sin_cambio" | "largo" | "duplicado";

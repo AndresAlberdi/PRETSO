@@ -3,7 +3,7 @@ import { functions } from '../firebase';
 import { loginErrorCode } from './authErrors';
 
 // Contrato: functions/src/accounts.ts
-export type AccountRole = 'admin' | 'reader' | 'none';
+export type AccountRole = 'reviewer' | 'admin' | 'reader' | 'none';
 export type AccountProvider = 'google' | 'password' | 'other';
 
 export interface AccountSummary {
@@ -21,10 +21,10 @@ export interface ListAccountsResult {
 
 export const MAX_ACCOUNTS_SHOWN = 1000;
 
-export const ROLE_LABELS: Record<AccountRole, string> = { admin: 'Administrador', reader: 'Lector', none: 'Sin rol' };
+export const ROLE_LABELS: Record<AccountRole, string> = { reviewer: 'Revisor', admin: 'Administrador', reader: 'Lector', none: 'Sin rol' };
 export const PROVIDER_LABELS: Record<AccountProvider, string> = { google: 'Google', password: 'Contraseña', other: 'Otro' };
 
-const ROLES: readonly string[] = ['admin', 'reader', 'none'];
+const ROLES: readonly string[] = ['reviewer', 'admin', 'reader', 'none'];
 const PROVIDERS: readonly string[] = ['google', 'password', 'other'];
 
 const INVALID = 'respuesta-invalida';

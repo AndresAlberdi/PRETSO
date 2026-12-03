@@ -8,9 +8,13 @@ import CeldaAdmin from "../components/CeldaAdmin";
 import ConfirmModal from "../components/ConfirmModal";
 import { codigoError } from "../utils/codigoError";
 import BusyModal from "../components/BusyModal";
-import { deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { contarReferenciasACompania } from "../utils/integridadCompanias";
-import { logAction } from "../utils/audit";
+import { vinculosDeCompania } from "../utils/integridadBorrado";
+import { escribirBorrado, escribirEdicion } from "../utils/publicacion/escritor";
+import { useDebeProponer } from "../hooks/useDebeProponer";
+import { usePropuestasPendientes } from "../hooks/usePropuestasPendientes";
+import { AvisoRevision, MarcaPendiente } from "../components/AvisoRevision";
+import { CambioPendienteError } from "../utils/publicacion/propuestas";
 import GenericCreateModal from "../components/GenericCreateModal";
 import GenericEditModal from "../components/GenericEditModal";
 import { useNavigate } from "react-router";
@@ -22,6 +26,9 @@ import { Resaltado } from "../components/Resaltado";
 import { useTerminoBusqueda } from "../hooks/useTerminoBusqueda";
 import { useCoincidenciasSeccion } from "../hooks/useIndiceBusqueda";
 import { useDesplazarACoincidencia } from "../hooks/useDesplazarACoincidencia";
+import BotonDescargaXml from "../components/BotonDescargaXml";
+import { archivosDeColeccion, blobConsulta, nombreDescarga, unidadConsulta, SLUG_CONSULTA } from "../utils/dataset/consultas";
+import { leerDatosConsulta } from "../utils/dataset/datosConsulta";
 
 export default function IndiceCompanias() {
   const [data, setData] = useState<any[]>([]);
@@ -33,6 +40,8 @@ export default function IndiceCompanias() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [recordToEdit, setRecordToEdit] = useState<any | null>(null);
+  const debeProponer = useDebeProponer();
+  const revision = usePropuestasPendientes('companias');
 
   const { crudo, termino, fijar, quitar } = useTerminoBusqueda();
   const { estado: estadoBusqueda, porId, reintentar } = useCoincidenciasSeccion("companias", termino);
@@ -51,31 +60,6 @@ export default function IndiceCompanias() {
     }
     fetchData();
   }, []);
-
-  const checkReferentialIntegrity = async (compania: any) => {
-    const collectionsToCheck = [
-      { name: 'manejo_de_caja', label: 'Caja' },
-      { name: 'salarios', label: 'Remuneraciones' },
-      { name: 'corpus_christi', label: 'Corpus Christi' },
-      { name: 'indicadores', label: 'Indicadores' }
-    ];
-
-    let totalLinks = 0;
-    let messageParts = [];
-
-    for (const coll of collectionsToCheck) {
-      const count = await contarReferenciasACompania(coll.name, compania);
-      if (count > 0) {
-        totalLinks += count;
-        messageParts.push(`${count} en ${coll.label}`);
-      }
-    }
-
-    if (totalLinks > 0) {
-      return `Esta compañía está vinculada a ${totalLinks} registro(s) (${messageParts.join(', ')}). No se puede borrar.`;
-    }
-    return null;
-  };
 
   const MENSAJE_FALLO_VERIFICACION =
     'No se pudo verificar si la compañía tiene registros vinculados; no se borró. Intente de nuevo.';
@@ -104,7 +88,7 @@ export default function IndiceCompanias() {
     setIsAnalyzing(true);
     try {
       const [error] = await Promise.all([
-        checkReferentialIntegrity(row),
+        vinculosDeCompania(row),
         new Promise(resolve => setTimeout(resolve, 1000))
       ]);
       if (error) {
@@ -123,27 +107,37 @@ export default function IndiceCompanias() {
   const handleDelete = async () => {
     if (!recordToDelete) return;
     try {
-      await deleteDoc(doc(db, "companias", recordToDelete.id));
-      await logAction('DELETE', 'companias', recordToDelete.id, recordToDelete);
+      const resultado = await escribirBorrado('companias', recordToDelete.id, recordToDelete, debeProponer);
+      if (resultado.modo === 'propuesto') {
+        revision.anunciar('borrado', recordToDelete.id);
+        setRecordToDelete(null);
+        return;
+      }
       setData(data.filter(d => d.id !== recordToDelete.id));
       setRecordToDelete(null);
     } catch (error) {
       console.error('No se pudo borrar la compañía:', codigoError(error));
       setRecordToDelete(null);
-      setErrorOperacion('No se pudo borrar la compañía. Inténtelo de nuevo.');
+      setErrorOperacion(error instanceof CambioPendienteError ? error.message : 'No se pudo borrar la compañía. Inténtelo de nuevo.');
     }
   };
 
   const handleSave = async (updatedRecord: any) => {
     try {
       const { id, ...dataToSave } = updatedRecord;
-      await updateDoc(doc(db, "companias", id), dataToSave);
-      await logAction('EDIT', 'companias', id, dataToSave);
+      const resultado = await escribirEdicion('companias', id, dataToSave, recordToEdit, debeProponer);
+      if (resultado.modo === 'propuesto') {
+        revision.anunciar('edicion', id);
+        setRecordToEdit(null);
+        return;
+      }
       setData(data.map(d => d.id === id ? updatedRecord : d).sort(
         (a, b) => Number(a["Indicador de registro"] || 0) - Number(b["Indicador de registro"] || 0)
       ));
       setRecordToEdit(null);
     } catch (error) {
+      // El formulario muestra este motivo en su propio aviso.
+      if (error instanceof CambioPendienteError) throw error;
       console.error('No se pudo actualizar la compañía:', codigoError(error));
       alert("Error al actualizar la compañía.");
     }
@@ -187,7 +181,20 @@ export default function IndiceCompanias() {
       )}
       {!loading && buscando && <p style={{ color: 'var(--text-muted)' }}>Buscando…</p>}
       {!loading && !buscando && !falloBusqueda && <p style={{ color: 'var(--text-muted)' }}>Total registros: {sortedData.length}</p>}
+      {!loading && !buscando && !falloBusqueda && sortedData.length > 0 && (
+        <BotonDescargaXml
+          key={crudo}
+          texto="Descargar resultados (XML)"
+          generar={async () => {
+            const ahora = new Date();
+            const datos = await leerDatosConsulta();
+            const archivos = archivosDeColeccion('companias', sortedData, datos, ahora, unidadConsulta(termino ? crudo : null));
+            return { nombre: nombreDescarga([SLUG_CONSULTA.companias, 'resultados'], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
+          }}
+        />
+      )}
       
+      <AvisoRevision revision={revision} />
       {loading ? <p>Cargando datos...</p> : (
         <div className="tabla-desplazable">
           <table className="sortable">
@@ -205,7 +212,7 @@ export default function IndiceCompanias() {
             <tbody>
               {sortedData.map(item => (
                 <tr key={item.id}>
-                  <td style={{ fontWeight: 'bold' }}><Resaltado texto={item["Sigla Compañía"]} termino={termino} /></td>
+                  <td style={{ fontWeight: 'bold' }}><Resaltado texto={item["Sigla Compañía"]} termino={termino} /><MarcaPendiente revision={revision} id={item.id} /></td>
                   <td><Resaltado texto={item["Autores"]} termino={termino} /></td>
                   <td><Resaltado texto={item["Temporadas teatrales"]} termino={termino} anio /></td>
                   <td><Resaltado texto={item["Ámbito"]} termino={termino} /></td>
@@ -226,6 +233,7 @@ export default function IndiceCompanias() {
         <GenericCreateModal 
           collectionName="companias"
           onClose={() => setIsCreateOpen(false)}
+          onProposed={id => revision.anunciar('alta', id)}
           onCreated={(newRecord) => {
             setData(prev => [...prev, newRecord].sort(
               (a, b) => Number(a["Indicador de registro"] || 0) - Number(b["Indicador de registro"] || 0)

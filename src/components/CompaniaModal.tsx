@@ -6,6 +6,8 @@ import Modal from './Modal';
 import { Resaltado } from './Resaltado';
 import { raizDeModal, useDesplazarACoincidencia } from '../hooks/useDesplazarACoincidencia';
 import { etiquetaCampo } from '../utils/etiquetas';
+import BotonDescargaXml from './BotonDescargaXml';
+import { archivosDeColeccion, blobConsulta, datosVacios, nombreDescarga } from '../utils/dataset/consultas';
 
 const overlayStyle: CSSProperties = {
   position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
@@ -62,6 +64,17 @@ export default function CompaniaModal({ sigla = '', compania: companiaDada, term
       </div>
       
       <output style={{ display: 'block' }}>{loading ? <p>Cargando compañía...</p> : !compania ? <p>No se encontró información para la compañía '{sigla}'</p> : null}</output>
+      {!loading && compania && (
+        <BotonDescargaXml
+          texto="Descargar esta compañía (XML)"
+          generar={async () => {
+            const ahora = new Date();
+            const datos = { ...datosVacios(), companias: [compania] };
+            const archivos = archivosDeColeccion('companias', [compania], datos, ahora, `Compañía ${String(compania['Sigla Compañía'] ?? sigla)}`);
+            return { nombre: nombreDescarga(['compania', String(compania['Sigla Compañía'] || sigla || 'sin-sigla')], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
+          }}
+        />
+      )}
       {!loading && compania && (
         <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '1rem' }}>
           <caption className="visually-hidden">Datos de la compañía</caption>

@@ -17,6 +17,7 @@ vi.mock('../utils/renombrarCategoria', async (orig) => ({
 }));
 vi.mock('../firebase', () => ({ db: {} }));
 vi.mock('../utils/audit', () => ({ logAction: vi.fn() }));
+vi.mock('../utils/dataset/descarga', () => ({ descargarBlob: vi.fn() }));
 vi.mock('../hooks/useCanEdit', () => ({ useCanEdit: () => permiso.canEdit }));
 vi.mock('react-router', () => ({
   useNavigate: () => vi.fn(),
@@ -71,6 +72,19 @@ describe('Indicadores: botón Renombrar', () => {
     const fila = screen.getByRole('cell', { name: 'Panes' }).closest('tr') as HTMLElement;
     fireEvent.click(within(fila).getByRole('button', { name: 'LISTA' }));
     expect(await screen.findByText('2 transacciones registradas')).toBeTruthy();
+  });
+
+  it('al renombrar una categoría se reinicia el mensaje de la descarga', async () => {
+    renombrar.mockResolvedValue(2);
+    permiso.canEdit = true;
+    render(<Indicadores />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar resultados (ZIP con XML)' }));
+    await screen.findByText(/^Descarga lista/);
+    fireEvent.click(screen.getByRole('button', { name: 'Renombrar la categoría Pan' }));
+    fireEvent.change(await screen.findByLabelText('Nombre nuevo'), { target: { value: 'Panes' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Renombrar', hidden: true }));
+    await screen.findByRole('cell', { name: 'Panes' });
+    expect(screen.queryByText(/^Descarga lista/)).toBeNull();
   });
 
   it('onParcial actualiza solo los registros ya cambiados y deja abierta la ventana', async () => {

@@ -1,6 +1,6 @@
 import EditToggle from "../components/EditToggle";
 import { useEffect, useState, useMemo } from "react";
-import { collection, getDocs, query, deleteDoc, doc, updateDoc } from "firebase/firestore";
+import { collection, getDocs, query } from "firebase/firestore";
 import { db } from "../firebase";
 import TransactionModal from "../components/TransactionModal";
 import DocumentModal from "../components/DocumentModal";
@@ -16,7 +16,11 @@ import { useCanEdit } from "../hooks/useCanEdit";
 import CeldaAdmin from "../components/CeldaAdmin";
 import ConfirmModal from "../components/ConfirmModal";
 import { codigoError } from "../utils/codigoError";
-import { logAction } from "../utils/audit";
+import { escribirBorrado, escribirEdicion } from "../utils/publicacion/escritor";
+import { useDebeProponer } from "../hooks/useDebeProponer";
+import { usePropuestasPendientes } from "../hooks/usePropuestasPendientes";
+import { AvisoRevision, MarcaPendiente } from "../components/AvisoRevision";
+import { CambioPendienteError } from "../utils/publicacion/propuestas";
 import GenericCreateModal from "../components/GenericCreateModal";
 import GenericEditModal from "../components/GenericEditModal";
 import { useSortableTable } from "../hooks/useSortableTable";
@@ -25,6 +29,9 @@ import SortableTh from "../components/SortableTh";
 import { contar } from "../utils/anuncios";
 import Tooltip from "../components/Tooltip";
 import RenombrarCategoriaModal from "../components/RenombrarCategoriaModal";
+import BotonDescargaXml from "../components/BotonDescargaXml";
+import { archivosDeColeccion, blobConsulta, nombreDescarga, unidadConsulta } from "../utils/dataset/consultas";
+import { leerDatosConsulta } from "../utils/dataset/datosConsulta";
 
 export default function Indicadores() {
   const [data, setData] = useState<any[]>([]);
@@ -43,6 +50,10 @@ export default function Indicadores() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   const [recordToEdit, setRecordToEdit] = useState<any | null>(null);
+  const debeProponer = useDebeProponer();
+  const revision = usePropuestasPendientes('indicadores');
+  // Renombrar es una operación masiva sin propuestas: con la revisión activa, solo quien revisa.
+  const puedeRenombrar = canEdit && !debeProponer;
 
   // La categoría abierta se refleja en la URL; se resincroniza durante el render, sin efecto.
   const categoriaUrl = parametros.get('categoria');
@@ -89,27 +100,37 @@ export default function Indicadores() {
   const handleDelete = async () => {
     if (!recordToDelete) return;
     try {
-      await deleteDoc(doc(db, "indicadores", recordToDelete.id));
-      await logAction('DELETE', 'indicadores', recordToDelete.id, recordToDelete);
+      const resultado = await escribirBorrado('indicadores', recordToDelete.id, recordToDelete, debeProponer);
+      if (resultado.modo === 'propuesto') {
+        revision.anunciar('borrado', recordToDelete.id);
+        setRecordToDelete(null);
+        return;
+      }
       setData(data.filter(d => d.id !== recordToDelete.id));
       setRecordToDelete(null);
     } catch (error) {
       console.error('No se pudo borrar el registro:', codigoError(error));
       setRecordToDelete(null);
-      setErrorOperacion('No se pudo borrar el registro. Inténtelo de nuevo.');
+      setErrorOperacion(error instanceof CambioPendienteError ? error.message : 'No se pudo borrar el registro. Inténtelo de nuevo.');
     }
   };
 
   const handleSave = async (updatedRecord: any) => {
     try {
       const { id, ...dataToSave } = updatedRecord;
-      await updateDoc(doc(db, "indicadores", id), dataToSave);
-      await logAction('EDIT', 'indicadores', id, dataToSave);
+      const resultado = await escribirEdicion('indicadores', id, dataToSave, recordToEdit, debeProponer);
+      if (resultado.modo === 'propuesto') {
+        revision.anunciar('edicion', id);
+        setRecordToEdit(null);
+        return;
+      }
       setData(data.map(d => d.id === id ? updatedRecord : d).sort(
         (a, b) => Number(a["Indicador de registro"] || 0) - Number(b["Indicador de registro"] || 0)
       ));
       setRecordToEdit(null);
     } catch (error) {
+      // El formulario muestra este motivo en su propio aviso.
+      if (error instanceof CambioPendienteError) throw error;
       console.error('No se pudo actualizar el registro:', codigoError(error));
       alert("Error al actualizar el indicador.");
     }
@@ -179,7 +200,21 @@ export default function Indicadores() {
       )}
 
       {!loading && !selectedCategoria && !termino && <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Mostrando {sortedFilteredCategorias.length} categorías</p>}
+      {!loading && !selectedCategoria && !buscando && !(termino && guia.estado === 'error') && sortedFilteredCategorias.length > 0 && (
+        <BotonDescargaXml
+          key={JSON.stringify([crudo, filterCategoria, categoriasVisibles])}
+          texto="Descargar resultados (ZIP con XML)"
+          generar={async () => {
+            const ahora = new Date();
+            const datos = await leerDatosConsulta();
+            const filas = data.filter(d => sortedFilteredCategorias.some(c => String(d["Categorías"] ?? '').trim() === c.Categoría.trim()));
+            const archivos = archivosDeColeccion('indicadores', filas, datos, ahora, unidadConsulta(crudo));
+            return { nombre: nombreDescarga(['indicadores', 'resultados'], ahora, 'zip'), blob: await blobConsulta(archivos, 'zip', ahora) };
+          }}
+        />
+      )}
 
+      <AvisoRevision revision={revision} />
       {loading ? <p>Cargando datos...</p> : !selectedCategoria ? (
         <div>
           <div className="fila-filtros">
@@ -192,6 +227,7 @@ export default function Indicadores() {
               {uniqueCategorias.map(opt => <option key={String(opt)} value={String(opt)}>{String(opt)}</option>)}
             </select>
           </div>
+          {canEdit && debeProponer && <p>Con la revisión previa activada, solo quien revisa puede renombrar categorías.</p>}
           {termino && buscando && <p>Buscando…</p>}
           {termino && guia.estado === 'error' && <p role="alert" className="aviso-busqueda">No se pudo completar la búsqueda. <button type="button" onClick={guia.reintentar}>Reintentar</button></p>}
           {termino && guia.estado === 'listo' && sortedFilteredCategorias.length === 0 && <p>No se encontró «{crudo}» en Identificación de indicadores.</p>}
@@ -203,7 +239,7 @@ export default function Indicadores() {
                 <tr>
                   <SortableTh label="Categoría" sortKey="Categoría" sortConfig={scCat} onSort={sortCat} />
                   <th scope="col"><span className="visually-hidden">Detalle</span></th>
-                  {canEdit && <th scope="col">Admin</th>}
+                  {puedeRenombrar && <th scope="col">Admin</th>}
                 </tr>
               </thead>
               <tbody>
@@ -211,7 +247,7 @@ export default function Indicadores() {
                   <tr key={c.Categoría}>
                     <td><Resaltado texto={c.Categoría} termino={termino} /></td>
                     <td><button onClick={() => { setSelectedCategoria(c.Categoría); irA({ categoria: c.Categoría }); }}>LISTA</button></td>
-                    {canEdit && (
+                    {puedeRenombrar && (
                       <td><button type="button" onClick={() => setCategoriaARenombrar(c.Categoría)}>Renombrar{" "}<span className="visually-hidden">{`la categoría ${c.Categoría}`}</span></button></td>
                     )}
                   </tr>
@@ -224,6 +260,18 @@ export default function Indicadores() {
       ) : (
         <div className="tabla-desplazable">
           <div style={{ marginBottom: '1rem' }}><p style={{ color: 'var(--text-muted)' }}>{sortedDetailData.length} transacciones registradas</p></div>
+          {sortedDetailData.length > 0 && (
+            <BotonDescargaXml
+              key={JSON.stringify([crudo, selectedCategoria])}
+              texto="Descargar esta categoría (XML)"
+              generar={async () => {
+                const ahora = new Date();
+                const datos = await leerDatosConsulta();
+                const archivos = archivosDeColeccion('indicadores', sortedDetailData, datos, ahora, unidadConsulta(crudo));
+                return { nombre: nombreDescarga(['indicadores', selectedCategoria], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
+              }}
+            />
+          )}
           <table className="sortable">
             <caption className="visually-hidden">{`Indicadores de la categoría ${selectedCategoria}`}</caption>
             <thead>
@@ -245,7 +293,7 @@ export default function Indicadores() {
                 const coincidencia = termino ? guia.porId.get(String(row.id)) : undefined;
                 return (
                 <tr key={row.id} className={coincidencia ? CLASE_FILA_COINCIDENCIA : undefined}>
-                  <td><Resaltado texto={row["Ciudad"]} termino={termino} /></td>
+                  <td><Resaltado texto={row["Ciudad"]} termino={termino} /><MarcaPendiente revision={revision} id={row.id} /></td>
                   <td><Resaltado texto={row["Años"]} termino={termino} anio /></td>
                   <td><Resaltado texto={row["Concepto"]} termino={termino} /></td>
                   <td><Resaltado texto={row["Monto"]} termino={termino} /></td>
@@ -291,6 +339,7 @@ export default function Indicadores() {
         <GenericCreateModal 
           collectionName="indicadores"
           onClose={() => setIsCreateOpen(false)}
+          onProposed={id => revision.anunciar('alta', id)}
           onCreated={(newRecord) => {
             setData(prev => [...prev, newRecord].sort(
               (a, b) => Number(a["Indicador de registro"] || 0) - Number(b["Indicador de registro"] || 0)

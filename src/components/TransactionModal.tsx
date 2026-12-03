@@ -6,6 +6,8 @@ import Modal from './Modal';
 import { Resaltado } from './Resaltado';
 import { raizDeModal, useDesplazarACoincidencia } from '../hooks/useDesplazarACoincidencia';
 import { codigoError } from '../utils/codigoError';
+import BotonDescargaXml from './BotonDescargaXml';
+import { archivosDeColeccion, blobConsulta, datosVacios, nombreDescarga } from '../utils/dataset/consultas';
 
 const overlayStyle: CSSProperties = { position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.7)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' };
 const panelStyle: CSSProperties = { background: 'var(--bg-card)', padding: '2rem', borderRadius: '12px', width: '90%', maxWidth: '800px', maxHeight: '90vh', overflowY: 'auto', border: '1px solid var(--border-color)', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' };
@@ -20,6 +22,7 @@ export default function TransactionModal({ transactionCode, termino = null, onCl
   const [transaction, setTransaction] = useState<any>(null);
   const [documents, setDocuments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [falloDocumentos, setFalloDocumentos] = useState(false);
   const titleId = useId();
   useDesplazarACoincidencia(termino && !loading && transaction ? `${termino}|${transactionCode}` : null, raizDeModal(titleId));
 
@@ -58,8 +61,13 @@ export default function TransactionModal({ transactionCode, termino = null, onCl
         if (docCodes.length > 0) {
           // Firebase in queries are limited to 10 items, which is perfect since we max have 10 documents
           const dQuery = query(collection(db, 'documentos'), where('Doc', 'in', docCodes));
-          const dSnapshot = await getDocs(dQuery);
-          setDocuments(dSnapshot.docs.map(d => d.data()));
+          try {
+            const dSnapshot = await getDocs(dQuery);
+            setDocuments(dSnapshot.docs.map(d => d.data()));
+          } catch (error) {
+            setFalloDocumentos(true);
+            throw error;
+          }
         }
       } catch (error) {
         console.error('No se pudo leer la transacción:', codigoError(error));
@@ -78,6 +86,17 @@ export default function TransactionModal({ transactionCode, termino = null, onCl
       </div>
 
       <output style={{ display: 'block' }}>{loading ? <p>Cargando información...</p> : !transaction ? <p>No se encontró información para la transacción {transactionCode}.</p> : null}</output>
+      {!loading && transaction && !falloDocumentos && (
+        <BotonDescargaXml
+          texto="Descargar esta transacción (XML)"
+          generar={async () => {
+            const ahora = new Date();
+            const datos = { ...datosVacios(), transacciones: [transaction], documentos: documents };
+            const archivos = archivosDeColeccion('transacciones', [transaction], datos, ahora, `Transacción ${transactionCode}`);
+            return { nombre: nombreDescarga(['transaccion', String(transactionCode)], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
+          }}
+        />
+      )}
       {!loading && transaction && (
         <div>
           <div style={{ marginBottom: '2rem' }}>
@@ -88,7 +107,7 @@ export default function TransactionModal({ transactionCode, termino = null, onCl
 
           <div>
             <h3 style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>Documentos asociados</h3>
-            {documents.length === 0 ? <p>No hay documentos asociados.</p> : (
+            {falloDocumentos ? <p role="alert">No se pudieron leer los documentos asociados, por lo que la descarga no está disponible. Cierre esta ventana y vuelva a intentarlo.</p> : documents.length === 0 ? <p>No hay documentos asociados.</p> : (
               <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '1rem' }}>
                 <caption className="visually-hidden">Documentos asociados</caption>
                 <thead>

@@ -1,10 +1,12 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { collection, doc, getDocs, query, setDoc, type DocumentReference } from 'firebase/firestore';
+import { collection, doc, getDocs, query, type DocumentReference } from 'firebase/firestore';
 import { db } from '../firebase';
 import { cleanFirebaseData } from '../utils';
-import { logAction } from '../utils/audit';
+import { escribirAlta, type ColeccionCorpus } from '../utils/publicacion/escritor';
+import { useDebeProponer } from '../hooks/useDebeProponer';
+import { useAdmin } from '../context/AdminContext';
+import { CambioPendienteError, TEXTO_ENVIAR_A_REVISION, leerAltasPendientes, leerSiglasVigentes } from '../utils/publicacion/propuestas';
 import { canonizarReferencia } from '../utils/referenciaCompania';
-import { leerSiglasCompanias } from '../utils/integridadCompanias';
 import {
   prepararSigla, claveSigla, errorFormatoSigla, evaluarSigla, lineaParecido, introAvisoSigla,
   TITULO_AVISO_SIGLA, CIERRE_AVISO_SIGLA, MENSAJE_VERIFICACION_SIGLA, type ParecidoSigla,
@@ -19,9 +21,11 @@ import ConfirmModal from './ConfirmModal';
 import { codigoError } from '../utils/codigoError';
 
 interface GenericCreateModalProps {
-  collectionName: string;
+  collectionName: ColeccionCorpus;
   onClose: () => void;
   onCreated: (newRecord: any) => void;
+  // Revisión previa: el alta quedó como propuesta y el registro aún no existe (no se llama a onCreated).
+  onProposed?: (registroId: string) => void;
 }
 
 const overlayStyle: React.CSSProperties = {
@@ -61,7 +65,7 @@ class ValidationError extends MensajeUsuarioError {
 const fieldsetStyle: React.CSSProperties = { border: 0, padding: 0, margin: 0, minWidth: 0 };
 const legendStyle: React.CSSProperties = { padding: '0 0 0.5rem', fontWeight: 'bold' };
 
-export default function GenericCreateModal({ collectionName, onClose, onCreated }: GenericCreateModalProps) {
+export default function GenericCreateModal({ collectionName, onClose, onCreated, onProposed }: GenericCreateModalProps) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,8 +91,10 @@ export default function GenericCreateModal({ collectionName, onClose, onCreated 
   const docRefRef = useRef<DocumentReference | null>(null);
   const registroRef = useRef<Record<string, unknown> | null>(null);
   const escritoRef = useRef(false);
-  const auditadoRef = useRef(false);
   const notificadoRef = useRef(false);
+  const propuestoRef = useRef(false);
+  const debeProponer = useDebeProponer();
+  const revisionPrevia = useAdmin().revisionPrevia === true;
 
   // Auto-calculated sequential index
   const [nextIndex, setNextIndex] = useState<number | null>(null);
@@ -136,6 +142,13 @@ export default function GenericCreateModal({ collectionName, onClose, onCreated 
           }
         });
         if (indexField) {
+          // Con la revisión activa, los números de las altas pendientes también están ocupados.
+          if (revisionPrevia) {
+            for (const { datos } of await leerAltasPendientes(collectionName)) {
+              const val = Number(datos[indexField]);
+              if (!isNaN(val) && val > maxIdx) maxIdx = val;
+            }
+          }
           setNextIndex(maxIdx + 1);
         }
 
@@ -201,7 +214,7 @@ export default function GenericCreateModal({ collectionName, onClose, onCreated 
     }
 
     loadFormContext();
-  }, [collectionName]);
+  }, [collectionName, revisionPrevia]);
 
   const invalidProps = (field: string): { 'aria-invalid'?: true; 'aria-describedby'?: string } =>
     errorField === field ? { 'aria-invalid': true, 'aria-describedby': errorId } : {};
@@ -338,7 +351,7 @@ export default function GenericCreateModal({ collectionName, onClose, onCreated 
         if (fmt) throw new ValidationError('Sigla Compañía', fmt);
         let lista;
         try {
-          lista = await leerSiglasCompanias();
+          lista = await leerSiglasVigentes(revisionPrevia);
         } catch (e) {
           console.error('No se pudieron verificar las siglas de compañías:', codigoError(e));
           throw new MensajeUsuarioError(MENSAJE_VERIFICACION_SIGLA);
@@ -359,23 +372,21 @@ export default function GenericCreateModal({ collectionName, onClose, onCreated 
       // corrección del usuario tras un fallo se guarda; solo se fija una vez escrito con éxito.
       if (!docRefRef.current) docRefRef.current = doc(collection(db, collectionName));
       const docRef = docRefRef.current;
+      // 3. El escritor guarda y audita (una sola vez): el registro queda fijado apenas se escribe.
       if (!escritoRef.current) {
-        await setDoc(docRef, recordToSave);
-        escritoRef.current = true;
-        registroRef.current = recordToSave;
+        const resultado = await escribirAlta(collectionName, docRef, recordToSave, debeProponer, () => {
+          escritoRef.current = true;
+          registroRef.current = recordToSave;
+        });
+        propuestoRef.current = resultado.modo === 'propuesto';
       }
       const registro = registroRef.current as Record<string, unknown>;
-
-      // 3. Log Action (una sola vez)
-      if (!auditadoRef.current) {
-        auditadoRef.current = true;
-        await logAction('CREATE', collectionName, docRef.id, registro);
-      }
 
       // 4. Return to parent (una sola vez, aunque el cierre posterior falle)
       if (!notificadoRef.current) {
         notificadoRef.current = true;
-        onCreated({ id: docRef.id, ...registro });
+        if (propuestoRef.current) onProposed?.(docRef.id);
+        else onCreated({ id: docRef.id, ...registro });
       }
 
       onClose();
@@ -387,8 +398,9 @@ export default function GenericCreateModal({ collectionName, onClose, onCreated 
         setErrorField(null);
       } else {
         // Solo los mensajes propios (de validación, en español) llegan al usuario; el resto, texto genérico.
-        if (!(err instanceof MensajeUsuarioError)) console.error('No se pudo guardar el nuevo registro:', codigoError(err));
-        setError(err instanceof MensajeUsuarioError ? err.message : "Error al guardar el nuevo registro.");
+        const propio = err instanceof MensajeUsuarioError || err instanceof CambioPendienteError;
+        if (!propio) console.error('No se pudo guardar el nuevo registro:', codigoError(err));
+        setError(propio ? (err as Error).message : "Error al guardar el nuevo registro.");
         setErrorField(err instanceof ValidationError ? err.field : null);
       }
     } finally {
@@ -1021,7 +1033,7 @@ export default function GenericCreateModal({ collectionName, onClose, onCreated 
                 aria-disabled={saving || undefined}
                 style={{ padding: '0.5rem 1.2rem', background: 'var(--primary-color)', color: 'var(--on-primary)', border: 'none', borderRadius: '4px', cursor: saving ? 'not-allowed' : 'pointer' }}
               >
-                {saving ? 'Guardando...' : 'Crear registro'}
+                {saving ? 'Guardando...' : debeProponer ? TEXTO_ENVIAR_A_REVISION : 'Crear registro'}
               </button>
             </div>
 

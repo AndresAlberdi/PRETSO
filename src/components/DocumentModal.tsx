@@ -6,6 +6,8 @@ import Modal from './Modal';
 import { Resaltado } from './Resaltado';
 import { raizDeModal, useDesplazarACoincidencia } from '../hooks/useDesplazarACoincidencia';
 import { codigoError } from '../utils/codigoError';
+import BotonDescargaXml from './BotonDescargaXml';
+import { archivosDeColeccion, blobConsulta, datosVacios, nombreDescarga } from '../utils/dataset/consultas';
 
 const overlayStyle: CSSProperties = { position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.7)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' };
 const panelStyle: CSSProperties = { background: 'var(--bg-card)', padding: '2rem', borderRadius: '12px', width: '90%', maxWidth: '800px', maxHeight: '90vh', overflowY: 'auto', border: '1px solid var(--border-color)', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' };
@@ -53,6 +55,16 @@ export default function DocumentModal({ documentCode, termino = null, onClose }:
       </div>
 
       <output style={{ display: 'block' }}>{loading ? <p>Cargando información...</p> : !document ? <p>No se encontró información para el documento {documentCode}.</p> : null}</output>
+      {!loading && document && (
+        <BotonDescargaXml
+          texto="Descargar este documento (XML)"
+          generar={async () => {
+            const ahora = new Date();
+            const archivos = archivosDeColeccion('documentos', [document], datosVacios(), ahora, `Documento ${documentCode}`);
+            return { nombre: nombreDescarga(['documento', String(documentCode)], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
+          }}
+        />
+      )}
       {!loading && document && (
         <div style={{ background: 'rgba(255,255,255,0.05)', padding: '1.5rem', borderRadius: '8px' }}>
           <p style={{ fontSize: '1.1rem', lineHeight: '1.6', whiteSpace: 'pre-wrap', margin: 0 }}>

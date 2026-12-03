@@ -39,9 +39,76 @@ service cloud.firestore {
     }
 
     // Las reglas de `match` solapados se suman (basta que una permita), así
-    // que el bloque global debe excluir explícitamente `logs` y `users`.
+    // que el bloque global debe excluir explícitamente las colecciones con
+    // bloque propio. Si `propuestas` o `config` salen de esta lista, el bloque
+    // global las deja a la vista de los lectores.
     function coleccionReservada() {
-      return request.path[3] in ['logs', 'users'];
+      return request.path[3] in ['logs', 'users', 'propuestas', 'config'];
+    }
+
+    // ------------------------------------------------------------------
+    // Publicación con revisión previa. El interruptor es el documento
+    // config/publicacion {revisionPrevia: bool}; si no existe o no es el
+    // booleano true, la revisión está apagada.
+    // ------------------------------------------------------------------
+    function rutaConfig() {
+      return /databases/$(database)/documents/config/publicacion;
+    }
+
+    function revisionPrevia() {
+      return exists(rutaConfig()) && get(rutaConfig()).data.get('revisionPrevia', false) == true;
+    }
+
+    // El claim `reviewer` solo vale junto con `admin`.
+    function esRevisor() {
+      return esAdmin() && request.auth.token.get('reviewer', false) == true;
+    }
+
+    function escribeCorpus() {
+      // esRevisor() va primero: quien revisa escribe sin leer la configuración.
+      return esAdmin() && (esRevisor() || !revisionPrevia());
+    }
+
+    // Quien puede publicar o descartar cualquier propuesta.
+    function resuelvePropuestas() {
+      return esRevisor() || (esAdmin() && !revisionPrevia());
+    }
+
+    // Forma exacta de una propuesta nueva. `datos` es nulo solo en un borrado
+    // y `antes` es nulo solo en un alta.
+    function propuestaNuevaValida() {
+      let d = request.resource.data;
+      let campos = ['tipo', 'coleccion', 'registroId', 'datos', 'antes', 'estado', 'autor', 'creadaEn'];
+      return d.keys().hasAll(campos)
+        && d.keys().hasOnly(campos)
+        && d.tipo in ['alta', 'edicion', 'borrado']
+        && d.coleccion in ['companias', 'manejo_de_caja', 'salarios', 'corpus_christi',
+          'indicadores', 'transacciones', 'documentos', 'bibliografia']
+        && d.registroId is string && d.registroId.size() > 0 && d.registroId.size() <= 1500
+        // Id de documento válido: sin «/», distinto de «.» y «..», y fuera del
+        // patrón reservado __.*__.
+        && d.registroId.matches('[^/]+')
+        && !(d.registroId in ['.', '..'])
+        && !d.registroId.matches('(?s)__.*__')
+        && ((d.tipo == 'borrado' && d.datos == null) || (d.tipo != 'borrado' && d.datos is map))
+        && ((d.tipo == 'alta' && d.antes == null) || (d.tipo != 'alta' && d.antes is map))
+        && d.estado == 'pendiente'
+        && d.autor == request.auth.token.email
+        && d.creadaEn == request.time;
+    }
+
+    // Único cambio admitido: de pendiente a publicada o descartada, sin tocar
+    // el contenido propuesto. El autor puede descartar la suya.
+    function cambioDeEstadoValido() {
+      let d = request.resource.data;
+      return resource.data.estado == 'pendiente'
+        && d.diff(resource.data).affectedKeys().hasOnly(['estado', 'revisadaPor', 'revisadaEn', 'motivo'])
+        && d.revisadaPor == request.auth.token.email
+        && d.revisadaEn == request.time
+        && (!('motivo' in d) || (d.motivo is string && d.motivo.size() <= 500))
+        && ((d.estado == 'publicada' && resuelvePropuestas())
+          || (d.estado == 'descartada'
+            && (resource.data.autor == request.auth.token.email || resuelvePropuestas())));
     }
 
     // Forma exacta que escribe logAction (src/utils/audit.ts).
@@ -70,16 +137,33 @@ service cloud.firestore {
       allow delete: if esAdmin();
     }
 
+    // El interruptor se cambia solo con el Admin SDK, nunca desde el cliente.
+    match /config/{id} {
+      allow read: if esAdmin();
+      allow write: if false;
+    }
+
+    // Las propuestas no se borran: conservan la historia de la revisión.
+    match /propuestas/{id} {
+      allow read: if esAdmin();
+      allow create: if esAdmin() && propuestaNuevaValida();
+      allow update: if esAdmin() && cambioDeEstadoValido();
+      allow delete: if false;
+    }
+
     // ------------------------------------------------------------------
     // Declare aquí las colecciones reales del proyecto (ver
     // estructura_datos.md) y elimine este bloque genérico cuando lo haga.
     // Mientras tanto la lectura exige lector() y la escritura solo administrador
-    // (claim en lugar de correo fijo).
+    // (claim en lugar de correo fijo); con la revisión previa activa, solo el
+    // administrador que además es revisor.
     // ------------------------------------------------------------------
     match /{document=**} {
       allow read: if esAdmin() || (lector() && !coleccionReservada());
-      allow create, update: if esAdmin() && !coleccionReservada();
-      allow delete: if esAdmin() && !coleccionReservada();
+      // coleccionReservada() va primero: así las altas en `logs` y las demás
+      // colecciones reservadas no leen la configuración desde este bloque.
+      allow create, update: if !coleccionReservada() && escribeCorpus();
+      allow delete: if !coleccionReservada() && escribeCorpus();
     }
   }
 }
