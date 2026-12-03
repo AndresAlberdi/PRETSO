@@ -19,5 +19,8 @@
   "devDependencies": {
     "typescript": "^5.2.2"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "websocket-driver": "^0.8.1"
+  }
 }
