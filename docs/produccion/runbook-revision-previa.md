@@ -107,7 +107,7 @@ Es también la primera medida de reversión y la salida si quien revisa no está
    venv/bin/python scripts/asignar_claim_admin.py --proyecto pretso-database --correo <correo> --rol revisor --quitar --aplicar
    ```
 
-   Quitar `admin` no quita `reviewer`: si se retira a un revisor como administrador, quitar los dos roles, o volvería a ser revisor al recuperar `admin`.
+   Si se retira a un revisor como administrador, basta quitar `admin` (`--quitar`, sin `--rol`): el script quita también `reviewer` en la misma escritura y lo informa, de modo que no vuelve a ser revisor al recuperar `admin`.
 
 ## 8. Reversión del código y datos
 

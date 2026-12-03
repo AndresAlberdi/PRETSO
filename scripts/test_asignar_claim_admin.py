@@ -183,6 +183,37 @@ class MainTest(unittest.TestCase):
         self.m["set"].assert_called_once_with("UID-SECRETO", {"otro": 1})
         self.m["revoke"].assert_called_once_with("UID-SECRETO")
 
+    def test_quitar_admin_a_un_revisor_quita_ambos_en_una_escritura(self):
+        for previos in ({"admin": True, "reviewer": True, "otro": 1},
+                        {"reviewer": True, "otro": 1}):
+            with self.subTest(previos=previos):
+                self.m["set"].reset_mock()
+                self.m["get_email"].return_value = _usuario(previos)
+                self.m["get"].return_value = _usuario({"otro": 1})
+                codigo, out = self.correr("--quitar", "--aplicar")
+                self.assertEqual(codigo, 0)
+                self.m["set"].assert_called_once_with("UID-SECRETO", {"otro": 1})
+                self.assertIn("se quita también el claim reviewer", out)
+                self.assertIn("verificado", out)
+                self.assertNotIn("UID-SECRETO", out)
+
+    def test_quitar_admin_a_un_revisor_en_seco_lo_informa_sin_escribir(self):
+        self.m["get_email"].return_value = _usuario({"admin": True, "reviewer": True})
+        codigo, out = self.correr("--quitar")
+        self.assertEqual(codigo, 0)
+        self.assertIn("se quita también el claim reviewer", out)
+        self.m["set"].assert_not_called()
+
+    def test_quitar_otro_rol_no_arrastra_reviewer(self):
+        self.m["get_email"].return_value = _usuario(
+            {"admin": True, "reviewer": True, "reader": True})
+        self.m["get"].return_value = _usuario({"admin": True, "reviewer": True})
+        codigo, out = self.correr("--rol", "lector", "--quitar", "--aplicar")
+        self.assertEqual(codigo, 0)
+        self.m["set"].assert_called_once_with(
+            "UID-SECRETO", {"admin": True, "reviewer": True})
+        self.assertNotIn("se quita también", out)
+
     def test_rol_admin_explicito_igual_que_por_defecto(self):
         self.m["get_email"].return_value = _usuario({})
         self.m["get"].return_value = _usuario({"admin": True})

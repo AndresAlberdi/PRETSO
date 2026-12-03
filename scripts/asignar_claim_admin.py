@@ -2,6 +2,7 @@
 
 Sin --aplicar solo lee y muestra el cambio previsto; no escribe nada.
 --rol revisor (claim `reviewer`) solo se asigna a una cuenta que ya tiene `admin`.
+Al quitar `admin` se quita también `reviewer`, en la misma escritura.
 Nunca imprime uid, tokens ni credenciales.
 
 Uso:
@@ -108,6 +109,11 @@ def main(argv=None):
                       "primero. No se asigna el rol revisor.")
                 codigo = max(codigo, 1)
                 continue
+            if clave == "admin" and args.quitar and "reviewer" in actuales:
+                nuevos = calcular_claims(nuevos, True, "reviewer")
+                cambia = True
+                print(f"{correo}: al quitar admin se quita también el claim "
+                      "reviewer, en la misma escritura")
             if not args.aplicar:
                 print(f"{correo}: (solo lectura, no se escribe)")
                 continue
