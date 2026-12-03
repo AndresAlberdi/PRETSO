@@ -44,7 +44,7 @@ venv/bin/python scripts/configurar_revision.py --proyecto pretso-database
 
 ## 4. Comprobación en staging: renombrar una categoría con más de 20 indicadores
 
-Es obligatoria antes de la primera activación. El renombrado escribe lotes de hasta 200 indicadores más sus 200 entradas de bitácora, y las reglas admiten solo 20 accesos con `get`/`exists` por lote. La prueba en el emulador pasa, pero la documentación no garantiza que las lecturas repetidas del mismo documento se cuenten una sola vez en el servicio real. Las reglas consultan `config/publicacion` también con la revisión apagada, así que se comprueba en los dos estados.
+Es obligatoria antes de la primera activación. El renombrado escribe lotes de hasta 9 indicadores más sus 9 entradas de bitácora (`TAMANO_LOTE` en `src/utils/renombrarCategoria.ts`), porque las reglas admiten solo 20 accesos con `get`/`exists` por lote. Aun contando cada lectura repetida de `config/publicacion` por separado, el peor caso (administrador con la revisión apagada y el documento presente) consume 18: dos por indicador y ninguno por la bitácora. Quien revisa no consume ninguno. El emulador no sustituye la comprobación en el servicio real, que se hace en los dos estados.
 
 `pretso-database` contiene datos reales: la prueba deja entradas en la bitácora y requiere el «sí» de Andres.
 
@@ -53,7 +53,7 @@ Es obligatoria antes de la primera activación. El renombrado escribe lotes de h
 3. Devolverle el nombre original y verificar la cantidad.
 4. Repetir los pasos 2 y 3 con la revisión **activada** y una cuenta revisora (secciones 5 y 6). Con un administrador que no revisa, el botón «Renombrar» no aparece y se lee «Con la revisión previa activada, solo quien revisa puede renombrar categorías.»
 
-**Si falla** (permiso denegado o renombrado parcial): desactivar la revisión si estaba activada, completar o revertir el renombrado, anotar la cantidad y el error, y no activar en ningún proyecto. La salida prevista en el plan es bajar `TAMANO_LOTE` (`src/utils/renombrarCategoria.ts`) a 9 mediante un PR y repetir esta comprobación completa. Si falla con la revisión apagada, afecta al uso actual: tratarlo como incidente.
+**Si falla** (permiso denegado o renombrado parcial): desactivar la revisión si estaba activada, completar o revertir el renombrado, anotar la cantidad y el error, y no activar en ningún proyecto. Corregirlo mediante un PR y repetir esta comprobación completa. Si falla con la revisión apagada, afecta al uso actual: tratarlo como incidente.
 
 ## 5. Activación
 

@@ -453,9 +453,9 @@ describe('publicación: cambio de estado de propuestas', () => {
   }
 })
 
-// Mismo lote que escribe renombrarCategoria: 200 indicadores más 200 entradas de bitácora.
-describe('publicación: lote de 200 indicadores', () => {
-  const TOTAL = 200
+// Mismo lote que escribe renombrarCategoria: TAMANO_LOTE (9) indicadores más 9 entradas de bitácora.
+describe('publicación: lote de 9 indicadores', () => {
+  const TOTAL = 9
   const sembrarLote = (config: Configuracion) =>
     entorno.sembrar(async (db) => {
       if (config !== undefined) await setDoc(doc(db, 'config/publicacion'), config)
