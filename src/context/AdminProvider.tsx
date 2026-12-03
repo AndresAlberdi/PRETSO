@@ -7,15 +7,27 @@ import { ADMIN_GOOGLE_ONLY_MESSAGE } from '../utils/authErrors';
 import { codigoError } from '../utils/codigoError';
 import { AdminContext } from './AdminContext';
 
-// Revisión previa según config/publicacion: sin documento, apagada; si no se puede leer, activada
-// (falla cerrado).
+// Sin red, la lectura puede no resolverse: pasado este plazo se trata como una lectura fallida.
+const TIEMPO_LIMITE_CONFIG_MS = 5000;
+
+// Revisión previa según config/publicacion: sin documento, apagada; si no se puede leer (o no llega
+// a tiempo), activada (falla cerrado).
 async function leerRevisionPrevia(): Promise<boolean> {
+  let temporizador: ReturnType<typeof setTimeout> | undefined;
+  const plazo = new Promise<never>((_resolver, rechazar) => {
+    temporizador = setTimeout(
+      () => rechazar(Object.assign(new Error('Tiempo de espera agotado.'), { code: 'deadline-exceeded' })),
+      TIEMPO_LIMITE_CONFIG_MS,
+    );
+  });
   try {
-    const config = await getDoc(doc(db, 'config', 'publicacion'));
+    const config = await Promise.race([getDoc(doc(db, 'config', 'publicacion')), plazo]);
     return config.data()?.revisionPrevia === true;
   } catch (error) {
     console.error('No se pudo leer la configuración de publicación:', codigoError(error));
     return true;
+  } finally {
+    clearTimeout(temporizador);
   }
 }
 
