@@ -9,6 +9,7 @@ import ConfirmModal from "../components/ConfirmModal";
 import { codigoError } from "../utils/codigoError";
 import BusyModal from "../components/BusyModal";
 import { contarReferenciasACompania } from "../utils/integridadCompanias";
+import { vinculosDeCompania } from "../utils/integridadBorrado";
 import { escribirBorrado, escribirEdicion } from "../utils/publicacion/escritor";
 import { useDebeProponer } from "../hooks/useDebeProponer";
 import { usePropuestasPendientes } from "../hooks/usePropuestasPendientes";
@@ -60,31 +61,6 @@ export default function IndiceCompanias() {
     fetchData();
   }, []);
 
-  const checkReferentialIntegrity = async (compania: any) => {
-    const collectionsToCheck = [
-      { name: 'manejo_de_caja', label: 'Caja' },
-      { name: 'salarios', label: 'Remuneraciones' },
-      { name: 'corpus_christi', label: 'Corpus Christi' },
-      { name: 'indicadores', label: 'Indicadores' }
-    ];
-
-    let totalLinks = 0;
-    let messageParts = [];
-
-    for (const coll of collectionsToCheck) {
-      const count = await contarReferenciasACompania(coll.name, compania);
-      if (count > 0) {
-        totalLinks += count;
-        messageParts.push(`${count} en ${coll.label}`);
-      }
-    }
-
-    if (totalLinks > 0) {
-      return `Esta compañía está vinculada a ${totalLinks} registro(s) (${messageParts.join(', ')}). No se puede borrar.`;
-    }
-    return null;
-  };
-
   const MENSAJE_FALLO_VERIFICACION =
     'No se pudo verificar si la compañía tiene registros vinculados; no se borró. Intente de nuevo.';
 
@@ -112,7 +88,7 @@ export default function IndiceCompanias() {
     setIsAnalyzing(true);
     try {
       const [error] = await Promise.all([
-        checkReferentialIntegrity(row),
+        vinculosDeCompania(row),
         new Promise(resolve => setTimeout(resolve, 1000))
       ]);
       if (error) {

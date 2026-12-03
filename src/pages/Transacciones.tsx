@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { collection, getDocs, query } from "firebase/firestore";
 import { db } from "../firebase";
 import { cleanFirebaseData } from "../utils";
 import { useCanLoad } from "../hooks/useCanEdit";
@@ -18,6 +18,7 @@ import DocumentModal from "../components/DocumentModal";
 import { useSortableTable } from "../hooks/useSortableTable";
 import SortableTh from "../components/SortableTh";
 import SearchBar, { type SearchFilter } from "../components/SearchBar";
+import { vinculosDeTransaccion } from "../utils/integridadBorrado";
 import { filtrarRegistros } from "../utils/filtrarRegistros";
 import { CAMPOS_BUSQUEDA_TRANSACCIONES } from "../utils/camposBusqueda";
 import BotonDescargaXml from "../components/BotonDescargaXml";
@@ -64,28 +65,10 @@ export default function Transacciones() {
     fetchData();
   }, []);
 
-  const checkReferentialIntegrity = async (transactionNum: number) => {
-    const collectionsToCheck = [
-      { name: 'manejo_de_caja', label: 'Caja' },
-      { name: 'salarios', label: 'Remuneraciones' },
-      { name: 'corpus_christi', label: 'Corpus Christi' },
-      { name: 'indicadores', label: 'Indicadores' }
-    ];
-
-    for (const coll of collectionsToCheck) {
-      const q = query(collection(db, coll.name), where("Transacción", "==", transactionNum));
-      const snap = await getDocs(q);
-      if (!snap.empty) {
-        return `Esta transacción está vinculada a ${snap.size} registro(s) en ${coll.label}. No se puede borrar.`;
-      }
-    }
-    return null;
-  };
-
   const attemptDelete = async (row: any) => {
     setIsAnalyzing(true);
     const [error] = await Promise.all([
-      checkReferentialIntegrity(Number(row["Num"])),
+      vinculosDeTransaccion(Number(row["Num"])),
       new Promise(resolve => setTimeout(resolve, 1000))
     ]);
     setIsAnalyzing(false);
