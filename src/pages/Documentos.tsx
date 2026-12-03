@@ -17,6 +17,7 @@ import GenericEditModal from "../components/GenericEditModal";
 import { useSortableTable } from "../hooks/useSortableTable";
 import SortableTh from "../components/SortableTh";
 import SearchBar, { type SearchFilter } from "../components/SearchBar";
+import { vinculosDeDocumento } from "../utils/integridadBorrado";
 import { filtrarRegistros } from "../utils/filtrarRegistros";
 import { CAMPOS_BUSQUEDA_DOCUMENTOS } from "../utils/camposBusqueda";
 import BotonDescargaXml from "../components/BotonDescargaXml";
@@ -59,31 +60,10 @@ export default function Documentos() {
     fetchData();
   }, []);
 
-  const checkReferentialIntegrity = async (docId: string) => {
-    const tQuery = query(collection(db, "transacciones"));
-    const snap = await getDocs(tQuery);
-    let linkedCount = 0;
-    
-    snap.docs.forEach(d => {
-      const t = d.data();
-      for (let i = 1; i <= 10; i++) {
-        if (t[`Doc${i}`] === Number(docId)) {
-          linkedCount++;
-          break;
-        }
-      }
-    });
-
-    if (linkedCount > 0) {
-      return `Este documento está vinculado a ${linkedCount} transacción(es). No se puede borrar.`;
-    }
-    return null;
-  };
-
   const attemptDelete = async (row: any) => {
     setIsAnalyzing(true);
     const [error] = await Promise.all([
-      checkReferentialIntegrity(row["Doc"]),
+      vinculosDeDocumento(row["Doc"]),
       new Promise(resolve => setTimeout(resolve, 1000))
     ]);
     setIsAnalyzing(false);

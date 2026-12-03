@@ -353,6 +353,10 @@ button.boton-borrar:not([disabled]):hover { background: var(--danger-color); col
 
 .aviso-revision { display: block; margin: 0 0 0.5rem; }
 .marca-revision { display: block; color: var(--text-muted); font-size: 0.8125rem; font-weight: 600; }
+.propuesta { margin: 0 0 2rem; }
+.tabla-diferencias th, .tabla-diferencias td { text-align: left; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; }
+.acciones-propuesta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.75rem; }
+.motivo-descarte { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 1rem; }
 .texto-agregar { color: var(--text-muted); max-width: 62ch; margin: 1rem 0 0; }
 .tarjetas-carga { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1rem; }
 a.tarjeta-carga { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 64px; padding: 1.25rem 1.5rem; border: 1.5px solid var(--editor-color); border-radius: 8px; color: var(--text-color); font-family: var(--font-serif); font-size: 1.375rem; font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }

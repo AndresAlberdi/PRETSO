@@ -30,8 +30,8 @@ export function sinId(registro: DocumentData): DocumentData {
   return resto;
 }
 
-// Comparación estructural de valores de Firestore.
-function iguales(a: unknown, b: unknown): boolean {
+/** Comparación estructural de valores de Firestore. */
+export function iguales(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
   const claves = Object.keys(a);

@@ -205,6 +205,12 @@ export default function Administracion() {
             >
               Documentos
             </Link>
+            <Link 
+              to="/revision" 
+              style={{ padding: '0.8rem 1.5rem', background: 'var(--primary-color)', color: 'var(--on-primary)', textDecoration: 'none', borderRadius: '4px', fontWeight: 'bold' }}
+            >
+              Cambios pendientes de publicación
+            </Link>
           </div>
         </section>
 

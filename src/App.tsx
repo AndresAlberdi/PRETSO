@@ -17,6 +17,7 @@ import Documentos from './pages/Documentos';
 import Auditoria from './pages/Auditoria';
 import PaginaLegal from './pages/PaginaLegal';
 import Administracion from './pages/Administracion';
+import CambiosPendientes from './pages/CambiosPendientes';
 import UserManagement from './pages/UserManagement';
 import './index.css';
 import { AdminProvider } from './context/AdminProvider';
@@ -66,6 +67,7 @@ export default function App() {
           <Route path="/documentos" element={<ProtectedRoute><ReaderRoute><AdminRoute><Layout barra={ATRAS_AGREGAR}><Documentos /></Layout></AdminRoute></ReaderRoute></ProtectedRoute>} />
           <Route path="/auditoria" element={<ProtectedRoute><ReaderRoute><AdminRoute><Layout barra={ATRAS_ADMIN}><Auditoria /></Layout></AdminRoute></ReaderRoute></ProtectedRoute>} />
           <Route path="/administracion" element={<ProtectedRoute><ReaderRoute><AdminRoute><Layout barra={<TopBar volver={{ to: '/', texto: 'Inicio' }} />}><Administracion /></Layout></AdminRoute></ReaderRoute></ProtectedRoute>} />
+          <Route path="/revision" element={<ProtectedRoute><ReaderRoute><AdminRoute><Layout barra={ATRAS_ADMIN}><CambiosPendientes /></Layout></AdminRoute></ReaderRoute></ProtectedRoute>} />
           <Route path="/usuarios" element={<ProtectedRoute><ReaderRoute><AdminRoute><Layout barra={ATRAS_ADMIN}><UserManagement /></Layout></AdminRoute></ReaderRoute></ProtectedRoute>} />
           <Route path="/aviso-legal" element={<Layout barra={ATRAS_INICIO}><PaginaLegal ruta="/aviso-legal" /></Layout>} />
           <Route path="/privacidad" element={<Layout barra={ATRAS_INICIO}><PaginaLegal ruta="/privacidad" /></Layout>} />
