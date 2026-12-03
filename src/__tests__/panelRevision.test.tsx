@@ -28,7 +28,7 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 import CambiosPendientes from '../pages/CambiosPendientes';
-import { PublicacionError, MENSAJE_CONFLICTO } from '../utils/publicacion/publicar';
+import { PublicacionError, MENSAJE_CONFLICTO, MENSAJE_NO_PENDIENTE } from '../utils/publicacion/publicar';
 
 const propuesta = (n: number, extra: Doc = {}) => ({
   tipo: 'edicion', coleccion: 'documentos', registroId: `d${n}`, datos: { Doc: n, Documento: `nuevo ${n}` },
@@ -155,5 +155,45 @@ describe('panel de cambios pendientes', () => {
     expect(screen.queryByText('Revisión previa activada.')).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Publicar' })).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: 'Descartar' })).toHaveLength(2);
+  });
+
+  const AVISO_CONFLICTO = 'El registro cambió después de proponerse este cambio. Descarte la propuesta y vuelva a proponerla.';
+
+  it('avisa del conflicto solo en la tarjeta cuyo registro actual difiere de «antes», sin contar el id', async () => {
+    estado.base.documentos = { d1: { Doc: 1, Documento: 'cambiado' }, d2: { id: 'd2', Doc: 2, Documento: 'viejo 2' } };
+    await montar();
+    expect(within(seccion(1)).getByText(AVISO_CONFLICTO)).toBeTruthy();
+    expect(within(seccion(2)).queryByText(AVISO_CONFLICTO)).toBeNull();
+  });
+
+  it('en un alta avisa del conflicto si el destino ya existe', async () => {
+    const alta = { tipo: 'alta', antes: null };
+    estado.base.propuestas = { p1: propuesta(1, alta), p2: propuesta(2, alta) };
+    delete estado.base.documentos.d2;
+    render(<CambiosPendientes />);
+    await screen.findByRole('region', { name: 'Alta en Documentos: N.º 1' });
+    expect(within(screen.getByRole('region', { name: 'Alta en Documentos: N.º 1' })).getByText(AVISO_CONFLICTO)).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Alta en Documentos: N.º 2' })).queryByText(AVISO_CONFLICTO)).toBeNull();
+  });
+
+  it('no repite el aviso de conflicto cuando la publicación lo rechaza', async () => {
+    estado.base.documentos.d1 = { Doc: 1, Documento: 'cambiado' };
+    publicarPropuesta.mockRejectedValue(new PublicacionError(MENSAJE_CONFLICTO));
+    await montar();
+    pulsar(boton(1, 'Publicar'));
+    await within(seccion(1)).findByRole('alert');
+    expect(within(seccion(1)).getAllByText(AVISO_CONFLICTO)).toHaveLength(1);
+  });
+
+  it('si la propuesta ya no está pendiente, quita la fila, lo anuncia y mueve el foco', async () => {
+    publicarPropuesta.mockRejectedValue(new PublicacionError(MENSAJE_NO_PENDIENTE));
+    await montar();
+    pulsar(boton(1, 'Publicar'));
+    await waitFor(() => expect(screen.queryByRole('region', { name: encabezado(1) })).toBeNull());
+    expect(screen.getByRole('status').textContent).toBe(MENSAJE_NO_PENDIENTE);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: encabezado(2) }));
+    pulsar(boton(2, 'Publicar'));
+    await screen.findByText('No hay cambios pendientes de publicación.');
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
   });
 });

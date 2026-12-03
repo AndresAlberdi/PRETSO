@@ -9,9 +9,10 @@ import { nombreColeccion } from '../utils/etiquetas';
 import { textoVisibleCompania } from '../utils/referenciaCompania';
 import { diferencias } from '../utils/publicacion/diferencias';
 import {
-  MAX_LONGITUD_MOTIVO, PublicacionError, descartarPropuesta, publicarPropuesta, type Propuesta,
+  MAX_LONGITUD_MOTIVO, MENSAJE_CONFLICTO, MENSAJE_NO_PENDIENTE, PublicacionError, descartarPropuesta,
+  publicarPropuesta, type Propuesta,
 } from '../utils/publicacion/publicar';
-import type { TipoPropuesta } from '../utils/publicacion/propuestas';
+import { iguales, sinId, type TipoPropuesta } from '../utils/publicacion/propuestas';
 
 interface Pendiente {
   id: string;
@@ -34,6 +35,11 @@ function titulo({ propuesta: p, actual }: Pendiente): string {
     identificador = registro[campo] === undefined ? '' : `N.º ${registro[campo]}`;
   }
   return `${TIPOS[p.tipo]} en ${nombreColeccion(p.coleccion)}: ${identificador || p.registroId}`;
+}
+
+// El destino ya no es el que se tenía al proponer. Si desapareció, la tarjeta lo dice aparte.
+function enConflicto(p: Propuesta, actual: DocumentData | undefined): boolean {
+  return actual !== undefined && (p.tipo === 'alta' || !iguales(sinId(actual), p.antes));
 }
 
 async function leerPendientes() {
@@ -81,7 +87,7 @@ export default function CambiosPendientes() {
     return () => { vigente = false; };
   }, []);
 
-  // Tras publicar o descartar, el foco va a la propuesta siguiente o, si no queda, al título.
+  // Cuando una propuesta sale de la lista, el foco va a la siguiente o, si no queda, al título.
   useLayoutEffect(() => {
     if (destinoFoco.current === null) return;
     document.getElementById(destinoFoco.current)?.focus();
@@ -94,13 +100,21 @@ export default function CambiosPendientes() {
     setOcupada(id);
     setAnuncio('');
     setErrores(previos => ({ ...previos, [id]: '' }));
-    try {
-      await accion();
+    const retirar = (aviso: string) => {
       const siguiente = pendientes[pendientes.findIndex(p => p.id === id) + 1];
       destinoFoco.current = siguiente ? idPropuesta(siguiente.id) : ID_TITULO;
       setPendientes(previos => previos.filter(p => p.id !== id));
-      setAnuncio(hecho);
+      setAnuncio(aviso);
+    };
+    try {
+      await accion();
+      retirar(hecho);
     } catch (error) {
+      // Otra persona ya la resolvió: la fila sobra y el motivo queda en el anuncio.
+      if (error instanceof PublicacionError && error.message === MENSAJE_NO_PENDIENTE) {
+        retirar(error.message);
+        return;
+      }
       const propio = error instanceof PublicacionError;
       if (!propio) console.error(fallo, codigoError(error));
       setErrores(previos => ({ ...previos, [id]: propio ? error.message : `${fallo} Inténtelo de nuevo.` }));
@@ -142,6 +156,7 @@ export default function CambiosPendientes() {
             <h2 id={idEncabezado} tabIndex={-1}>{encabezado}</h2>
             <p>Propuesto por {propuesta.autor}{propuesta.creadaEn ? ` el ${propuesta.creadaEn.toDate().toLocaleString('es')}` : ''}.</p>
             {propuesta.tipo !== 'alta' && actual === undefined && <p>El registro ya no existe.</p>}
+            {enConflicto(propuesta, actual) && errores[id] !== MENSAJE_CONFLICTO && <p className="aviso-busqueda">{MENSAJE_CONFLICTO}</p>}
             {cambios.length === 0 ? <p>No hay diferencias con el valor actual.</p> : (
               <div className="tabla-desplazable">
                 <table className="tabla-diferencias">

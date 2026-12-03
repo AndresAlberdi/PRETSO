@@ -117,7 +117,12 @@ async function verificarBorrado(coleccion: ColeccionCorpus, antes: DocumentData)
 
 /**
  * Publica una propuesta pendiente: en una sola transacción escribe el registro, el estado de la
- * propuesta y la bitácora. Las comprobaciones de referencias requieren consultas y van antes.
+ * propuesta y la bitácora.
+ *
+ * Dentro de la transacción solo se verifican el estado de la propuesta y el conflicto del registro
+ * de destino. Las referencias, la unicidad (códigos y siglas) y los vínculos que impiden un borrado
+ * requieren consultas y se comprueban antes de ella: queda una ventana de concurrencia en la que
+ * otro cambio puede invalidarlos sin que la transacción lo advierta.
  */
 export async function publicarPropuesta(id: string): Promise<void> {
   const refPropuesta = doc(db, 'propuestas', id);

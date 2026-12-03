@@ -6,6 +6,7 @@ const estado = vi.hoisted(() => ({ base: {} as Record<string, Record<string, Doc
 const tx = vi.hoisted(() => ({ set: vi.fn(), update: vi.fn(), delete: vi.fn() }));
 const updateDoc = vi.hoisted(() => vi.fn());
 const invalidarIndice = vi.hoisted(() => vi.fn());
+const antesDeTransaccion = vi.hoisted(() => vi.fn());
 
 const instantanea = vi.hoisted(() => (r: { ruta: string; id: string }) => ({
   data: () => estado.base[r.ruta]?.[r.id],
@@ -28,8 +29,10 @@ vi.mock('firebase/firestore', () => {
         .map(([id, d]) => ({ id, data: () => d }));
       return { docs, size: docs.length, empty: docs.length === 0 };
     },
-    runTransaction: async (_db: unknown, fn: (t: unknown) => Promise<void>) =>
-      fn({ get: async (r: Ref) => instantanea(r), ...tx }),
+    runTransaction: async (_db: unknown, fn: (t: unknown) => Promise<void>) => {
+      antesDeTransaccion();
+      await fn({ get: async (r: Ref) => instantanea(r), ...tx });
+    },
     serverTimestamp: () => 'ahora',
     updateDoc: (...a: unknown[]) => updateDoc(...a),
     addDoc: vi.fn(), setDoc: vi.fn(), deleteDoc: vi.fn(), writeBatch: vi.fn(),
@@ -55,7 +58,7 @@ beforeEach(() => {
     documentos: { d1: { Doc: 4 } },
     companias: { c1: { 'Indicador de registro': 1, 'Sigla Compañía': 'AB' } },
   };
-  for (const f of [tx.set, tx.update, tx.delete, updateDoc, invalidarIndice]) f.mockReset();
+  for (const f of [tx.set, tx.update, tx.delete, updateDoc, invalidarIndice, antesDeTransaccion]) f.mockReset();
 });
 
 describe('publicarPropuesta', () => {
@@ -102,6 +105,14 @@ describe('publicarPropuesta', () => {
     proponer(extra);
     await expect(publicarPropuesta('p1')).rejects.toThrow(MENSAJE_CONFLICTO);
     sinEscrituras();
+  });
+
+  it('ventana de concurrencia documentada: una referencia retirada tras comprobarla no frena la publicación', async () => {
+    proponer({ coleccion: 'indicadores', datos: { 'Transacción': 1 } });
+    antesDeTransaccion.mockImplementation(() => { estado.base.transacciones = {}; });
+    await publicarPropuesta('p1');
+    expect(antesDeTransaccion).toHaveBeenCalledTimes(1);
+    expect(tx.set.mock.calls[0]).toEqual([{ ruta: 'indicadores', id: 'r1' }, { 'Transacción': 1 }]);
   });
 
   it('no publica una propuesta que ya no está pendiente', async () => {
