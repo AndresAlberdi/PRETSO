@@ -6,6 +6,7 @@ import SearchBar from '../components/SearchBar';
 import GenericCreateModal from '../components/GenericCreateModal';
 import GenericEditModal from '../components/GenericEditModal';
 import ManejoCaja from '../pages/ManejoCaja';
+import CambiosPendientes from '../pages/CambiosPendientes';
 import { ubicacion } from './ayudas/routerFalso';
 import { invalidarIndice } from '../utils/busquedaGuia/cargaIndice';
 import { useRestoreFocusOnViewChange } from '../hooks/useRestoreFocusOnViewChange';
@@ -27,6 +28,7 @@ vi.mock('firebase/firestore', () => ({
   query: (nombre: string) => nombre,
   where: vi.fn(), deleteDoc: vi.fn(), updateDoc: vi.fn(), addDoc: vi.fn(),
   doc: (coleccion: string) => ({ id: 'nuevo', coleccion }),
+  getDoc: async () => ({ data: () => undefined }),
   setDoc: (...a: unknown[]) => setDoc(...a),
   getDocs: async (nombre: string) => ({
     docs: (colecciones[nombre] ?? []).map(d => ({ id: d.id, data: () => d })),
@@ -249,5 +251,23 @@ describe('Botones de guardar', () => {
     process.removeAllListeners('unhandledRejection');
     previos.forEach(f => process.on('unhandledRejection', f));
     expect(capturados.length).toBe(2);
+  });
+});
+
+describe('/revision', () => {
+  afterEach(() => { delete colecciones.propuestas; });
+
+  it('cancelar el descarte devuelve el foco al botón «Descartar»', async () => {
+    colecciones.propuestas = [{
+      id: 'p1', tipo: 'alta', coleccion: 'bibliografia', registroId: 'b9', datos: { Autores: 'Ana' }, antes: null,
+      estado: 'pendiente', autor: 'otro@example.com',
+    }];
+    render(<main id="contenido" tabIndex={-1}><CambiosPendientes /></main>);
+    const descartar = await screen.findByRole('button', { name: 'Descartar' });
+    descartar.focus();
+    fireEvent.click(descartar);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(document.activeElement).toBe(descartar);
   });
 });

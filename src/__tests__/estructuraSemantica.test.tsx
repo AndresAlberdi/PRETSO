@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
 import AccesoForm from '../components/AccesoForm';
 import ManejoCaja from '../pages/ManejoCaja';
+import CambiosPendientes from '../pages/CambiosPendientes';
 
 const SRC = resolve(__dirname, '..');
 
@@ -26,6 +27,7 @@ vi.mock('firebase/firestore', () => ({
   collection: (_db: unknown, nombre: string) => nombre,
   query: (nombre: string) => nombre,
   where: vi.fn(), doc: vi.fn(), deleteDoc: vi.fn(), updateDoc: vi.fn(), addDoc: vi.fn(),
+  getDoc: async () => ({ data: () => undefined }),
   getDocs: async (nombre: string) => ({
     docs: (colecciones[nombre] ?? []).map(d => ({ id: d.id, data: () => d })),
   }),
@@ -129,5 +131,18 @@ describe('estructura semántica: render', () => {
     const celda = screen.getAllByRole('button', { name: 'Editar' })[0].closest('td') as HTMLElement;
     expect(celda.style.display).toBe('');
     expect(celda.querySelector('.acciones-celda')).not.toBeNull();
+  });
+
+  it('i) /revision: un h1, un h2 por propuesta y tabla con título y columnas con nombre', async () => {
+    colecciones.propuestas = [{
+      id: 'p1', tipo: 'alta', coleccion: 'bibliografia', registroId: 'b9', datos: { Autores: 'Ana' }, antes: null,
+      estado: 'pendiente', autor: 'otro@example.com',
+    }];
+    render(<CambiosPendientes />);
+    const tabla = await screen.findByRole('table', { name: /^Diferencias\. Alta en / });
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
+    expect(within(tabla).getAllByRole('columnheader').map(t => t.textContent)).toEqual(['Campo', 'Valor actual', 'Valor propuesto']);
+    expect(within(tabla).getByRole('rowheader', { name: 'Autores' })).toBeTruthy();
   });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { collection, getDocs, query, deleteDoc, doc, where } from "firebase/firestore";
+import { collection, getDocs, query } from "firebase/firestore";
 import { db } from "../firebase";
 import { cleanFirebaseData } from "../utils";
 import { useCanLoad } from "../hooks/useCanEdit";
@@ -7,14 +7,18 @@ import CeldaAdmin from "../components/CeldaAdmin";
 import ConfirmModal from "../components/ConfirmModal";
 import { codigoError } from "../utils/codigoError";
 import BusyModal from "../components/BusyModal";
-import { logAction } from "../utils/audit";
+import { escribirBorrado, escribirEdicion } from "../utils/publicacion/escritor";
+import { useDebeProponer } from "../hooks/useDebeProponer";
+import { usePropuestasPendientes } from "../hooks/usePropuestasPendientes";
+import { AvisoRevision, MarcaPendiente } from "../components/AvisoRevision";
+import { CambioPendienteError } from "../utils/publicacion/propuestas";
 import GenericCreateModal from "../components/GenericCreateModal";
 import GenericEditModal from "../components/GenericEditModal";
 import DocumentModal from "../components/DocumentModal";
-import { updateDoc } from "firebase/firestore";
 import { useSortableTable } from "../hooks/useSortableTable";
 import SortableTh from "../components/SortableTh";
 import SearchBar, { type SearchFilter } from "../components/SearchBar";
+import { vinculosDeTransaccion } from "../utils/integridadBorrado";
 import { filtrarRegistros } from "../utils/filtrarRegistros";
 import { CAMPOS_BUSQUEDA_TRANSACCIONES } from "../utils/camposBusqueda";
 import BotonDescargaXml from "../components/BotonDescargaXml";
@@ -39,6 +43,8 @@ export default function Transacciones() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [recordToEdit, setRecordToEdit] = useState<any | null>(null);
+  const debeProponer = useDebeProponer();
+  const revision = usePropuestasPendientes('transacciones');
   const [activeDoc, setActiveDoc] = useState<string | number | null>(null);
 
   const [filters, setFilters] = useState<SearchFilter[]>([]);
@@ -59,28 +65,10 @@ export default function Transacciones() {
     fetchData();
   }, []);
 
-  const checkReferentialIntegrity = async (transactionNum: number) => {
-    const collectionsToCheck = [
-      { name: 'manejo_de_caja', label: 'Caja' },
-      { name: 'salarios', label: 'Remuneraciones' },
-      { name: 'corpus_christi', label: 'Corpus Christi' },
-      { name: 'indicadores', label: 'Indicadores' }
-    ];
-
-    for (const coll of collectionsToCheck) {
-      const q = query(collection(db, coll.name), where("Transacción", "==", transactionNum));
-      const snap = await getDocs(q);
-      if (!snap.empty) {
-        return `Esta transacción está vinculada a ${snap.size} registro(s) en ${coll.label}. No se puede borrar.`;
-      }
-    }
-    return null;
-  };
-
   const attemptDelete = async (row: any) => {
     setIsAnalyzing(true);
     const [error] = await Promise.all([
-      checkReferentialIntegrity(Number(row["Num"])),
+      vinculosDeTransaccion(Number(row["Num"])),
       new Promise(resolve => setTimeout(resolve, 1000))
     ]);
     setIsAnalyzing(false);
@@ -94,27 +82,37 @@ export default function Transacciones() {
   const handleDelete = async () => {
     if (!recordToDelete) return;
     try {
-      await deleteDoc(doc(db, "transacciones", recordToDelete.id));
-      await logAction('DELETE', 'transacciones', recordToDelete.id, recordToDelete);
+      const resultado = await escribirBorrado('transacciones', recordToDelete.id, recordToDelete, debeProponer);
+      if (resultado.modo === 'propuesto') {
+        revision.anunciar('borrado', recordToDelete.id);
+        setRecordToDelete(null);
+        return;
+      }
       setData(data.filter(d => d.id !== recordToDelete.id));
       setRecordToDelete(null);
     } catch (error) {
       console.error('No se pudo borrar la transacción:', codigoError(error));
       setRecordToDelete(null);
-      setErrorOperacion('No se pudo borrar la transacción. Inténtelo de nuevo.');
+      setErrorOperacion(error instanceof CambioPendienteError ? error.message : 'No se pudo borrar la transacción. Inténtelo de nuevo.');
     }
   };
 
   const handleSave = async (updatedRecord: any) => {
     try {
       const { id, ...dataToSave } = updatedRecord;
-      await updateDoc(doc(db, "transacciones", id), dataToSave);
-      await logAction('EDIT', 'transacciones', id, dataToSave);
+      const resultado = await escribirEdicion('transacciones', id, dataToSave, recordToEdit, debeProponer);
+      if (resultado.modo === 'propuesto') {
+        revision.anunciar('edicion', id);
+        setRecordToEdit(null);
+        return;
+      }
       setData(data.map(d => d.id === id ? updatedRecord : d).sort(
         (a, b) => Number(a["Num"] || 0) - Number(b["Num"] || 0)
       ));
       setRecordToEdit(null);
     } catch (error) {
+      // El formulario muestra este motivo en su propio aviso.
+      if (error instanceof CambioPendienteError) throw error;
       console.error('No se pudo actualizar la transacción:', codigoError(error));
       alert("Error al actualizar la transacción.");
     }
@@ -171,6 +169,7 @@ export default function Transacciones() {
         </div>
       </div>
       
+      <AvisoRevision revision={revision} />
       {loading ? <p>Cargando datos...</p> : (
         <>
         <output aria-live="polite" style={{ display: 'block', margin: '0 0 0.5rem' }}>
@@ -205,7 +204,7 @@ export default function Transacciones() {
             <tbody>
               {sortedData.map(row => (
                 <tr key={row.id}>
-                  <td>{row["Num"]}</td>
+                  <td>{row["Num"]}<MarcaPendiente revision={revision} id={row.id} /></td>
                   <td style={{ maxWidth: '400px' }}>{row["Noticia"]}</td>
                   <td style={{ maxWidth: '200px' }}>{row["Fuentes para la generación del dato"]}</td>
                   <td>{renderDocsForTransaction(row)}</td>
@@ -222,6 +221,7 @@ export default function Transacciones() {
         <GenericCreateModal 
           collectionName="transacciones"
           onClose={() => setIsCreateOpen(false)}
+          onProposed={id => revision.anunciar('alta', id)}
           onCreated={(newRecord) => {
             setData(prev => [...prev, newRecord].sort(
               (a, b) => Number(a["Num"] || 0) - Number(b["Num"] || 0)
