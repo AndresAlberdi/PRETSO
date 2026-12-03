@@ -52,9 +52,13 @@ class MainTest(unittest.TestCase):
         self.addCleanup(mock.patch.stopall)
         self.cuentas({"admin": True, "reviewer": True})
 
-    def cuentas(self, *claims):
-        usuarios = [mock.Mock(custom_claims=c, email="PRIVADO@x.com", uid="UID-SECRETO")
-                    for c in claims]
+    def cuentas(self, *claims, deshabilitadas=()):
+        def cuenta(c, disabled=False):
+            # `disabled` se fija siempre: en un mock.Mock, un atributo sin definir no es False.
+            return mock.Mock(custom_claims=c, disabled=disabled,
+                             email="PRIVADO@x.com", uid="UID-SECRETO")
+        usuarios = ([cuenta(c) for c in claims]
+                    + [cuenta(c, disabled=True) for c in deshabilitadas])
         self.m["list_users"].return_value.iterate_all.return_value = usuarios
 
     def preparar(self, datos=None, **kw):
@@ -164,6 +168,24 @@ class MainTest(unittest.TestCase):
         self.assertEqual(documento.escrituras, [({"revisionPrevia": True}, True)])
         self.assertNotIn("PRIVADO", out)
         self.assertNotIn("UID-SECRETO", out)
+
+    def test_la_unica_revisora_deshabilitada_no_permite_activar(self):
+        self.cuentas(deshabilitadas=({"admin": True, "reviewer": True},))
+        documento = self.preparar()
+        codigo, out = self.correr("--activar", "--aplicar")
+        self.assertEqual(codigo, 1)
+        self.assertIn("cuentas con admin y reviewer: 0 de 1", out)
+        self.assertIn("No se activa", out)
+        self.assertEqual(documento.escrituras, [])
+
+    def test_la_deshabilitada_cuenta_en_el_total_pero_no_como_revisora(self):
+        revisora = {"admin": True, "reviewer": True}
+        self.cuentas(revisora, deshabilitadas=(revisora,))
+        documento = self.preparar()
+        codigo, out = self.correr("--activar", "--aplicar")
+        self.assertEqual(codigo, 0)
+        self.assertIn("cuentas con admin y reviewer: 1 de 2", out)
+        self.assertEqual(documento.escrituras, [({"revisionPrevia": True}, True)])
 
     def test_sin_revisor_permite_activar(self):
         self.cuentas()
