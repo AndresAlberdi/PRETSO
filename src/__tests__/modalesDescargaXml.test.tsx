@@ -6,6 +6,7 @@ import TransactionModal from '../components/TransactionModal';
 import { descargarBlob } from '../utils/dataset/descarga';
 
 let colecciones: Record<string, any[]> = {};
+let fallaEn: string | null = null;
 
 vi.mock('../firebase', () => ({ db: {} }));
 vi.mock('../utils/dataset/descarga', () => ({ descargarBlob: vi.fn() }));
@@ -14,12 +15,13 @@ vi.mock('firebase/firestore', () => ({
   query: (nombre: string) => nombre,
   where: vi.fn(),
   getDocs: async (nombre: string) => {
+    if (nombre === fallaEn) throw Object.assign(new Error('sin permiso'), { code: 'permission-denied' });
     const lista = colecciones[nombre] ?? [];
     return { empty: lista.length === 0, docs: lista.map(d => ({ data: () => d })) };
   },
 }));
 
-beforeEach(() => { colecciones = {}; vi.mocked(descargarBlob).mockClear(); });
+beforeEach(() => { colecciones = {}; fallaEn = null; vi.mocked(descargarBlob).mockClear(); });
 afterEach(cleanup);
 
 const leerTexto = (blob: Blob) => new Promise<string>((resolve) => {
@@ -66,6 +68,18 @@ describe('descarga desde los visores', () => {
     expect(documentos).toHaveLength(2);
     expect(documentos[0].getElementsByTagName('document_text')[0].textContent).toBe('Texto uno');
     expect(documentos[1].getAttribute('found')).toBe('false');
+  });
+
+  it('transacción: si falla la lectura de documentos, avisa y no ofrece la descarga', async () => {
+    const consola = vi.spyOn(console, 'error').mockImplementation(() => {});
+    colecciones = { transacciones: [{ Num: 7, Noticia: 'Noticia de prueba', Doc1: 1 }] };
+    fallaEn = 'documentos';
+    render(<TransactionModal transactionCode={7} onClose={vi.fn()} />);
+    expect((await screen.findByRole('alert')).textContent).toContain('No se pudieron leer los documentos asociados');
+    expect(screen.queryByText('No hay documentos asociados.')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Descargar/ })).toBeNull();
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    consola.mockRestore();
   });
 
   it('documento', async () => {
