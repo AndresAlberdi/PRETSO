@@ -363,7 +363,9 @@ export default function Salarios() {
               generar={async () => {
                 const ahora = new Date();
                 const datos = await leerDatosConsulta();
-                const archivos = archivosDeColeccion('salarios', sortedDetailData, datos, ahora, unidadConsulta(crudo));
+                // La compañía seleccionada es la unidad: con una sigla compartida no se reparten las filas.
+                const apoyo = companiaSeleccionada ? { ...datos, companias: [companiaSeleccionada] } : datos;
+                const archivos = archivosDeColeccion('salarios', sortedDetailData, apoyo, ahora, unidadConsulta(crudo));
                 return { nombre: nombreDescarga(['remuneraciones', siglaSeleccionada], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
               }}
             />

@@ -298,7 +298,9 @@ export default function ManejoCaja() {
               generar={async () => {
                 const ahora = new Date();
                 const datos = await leerDatosConsulta();
-                const archivos = archivosDeColeccion('manejo_de_caja', sortedDetailData, datos, ahora, unidadConsulta(crudo));
+                // La compañía seleccionada es la unidad: con una sigla compartida no se reparten las filas.
+                const apoyo = { ...datos, companias: [companiaSeleccionada] };
+                const archivos = archivosDeColeccion('manejo_de_caja', sortedDetailData, apoyo, ahora, unidadConsulta(crudo));
                 return { nombre: nombreDescarga(['manejo-de-caja', siglaSeleccionada], ahora, 'xml'), blob: await blobConsulta(archivos, 'xml', ahora) };
               }}
             />

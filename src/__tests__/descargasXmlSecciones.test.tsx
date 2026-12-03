@@ -144,8 +144,8 @@ describe('Descargas en XML desde las pantallas de consulta', () => {
 describe('Siglas compartidas entre compañías', () => {
   // El orden de la colección difiere del orden por «Indicador de registro» que usa la pantalla.
   const compartidas = [
-    { id: 'c5', 'Indicador de registro': 5, 'Sigla Compañía': 'ABC', 'Nombre Compañía': 'Compañía Dos' },
-    { id: 'c3', 'Indicador de registro': 3, 'Sigla Compañía': 'ABC', 'Nombre Compañía': 'Compañía Uno' },
+    { id: 'c5', 'Indicador de registro': 5, 'Sigla Compañía': 'ABC', 'Nombre Compañía': 'Compañía Dos', Autores: 'Autor Dos' },
+    { id: 'c3', 'Indicador de registro': 3, 'Sigla Compañía': 'ABC', 'Nombre Compañía': 'Compañía Uno', Autores: 'Autor Uno' },
   ];
   const filas = [
     { id: 'r1', 'Indicador de registro': 1, 'Sigla Compañía': 'ABC', Ciudad: 'Heredada' },
@@ -176,5 +176,21 @@ describe('Siglas compartidas entre compañías', () => {
     const deUno = archivos.find((x) => x.includes('Tercera'))!;
     expect(deUno).toContain('Heredada');
     expect(deUno).not.toContain('Quinta');
+  });
+
+  it.each([
+    ['Remuneraciones', <Salarios />, '/salarios?compania=5', 'Descargar este trato (XML)'],
+    ['Manejo de caja', <ManejoCaja />, '/caja?compania=5', 'Descargar esta caja (XML)'],
+  ])('detalle de %s: un XML con las filas visibles y el encabezado de la compañía seleccionada', async (_n, pagina, ruta, boton) => {
+    // En este orden la sigla heredada resolvería a la otra compañía si se usara la lista completa.
+    colecciones.companias = [...compartidas].reverse();
+    abrir(pagina, ruta);
+    await screen.findByText('2 registros para ABC');
+    const xml = await leerTexto((await descargar(boton)).blob);
+    expect(xml).toContain('Autor Dos');
+    expect(xml).not.toContain('Autor Uno');
+    expect(xml).toContain('Heredada');
+    expect(xml).toContain('Quinta');
+    expect(xml).not.toContain('Tercera');
   });
 });
