@@ -105,6 +105,19 @@ describe('Remuneraciones: empleador «otro»', () => {
     expect(screen.getByText('2 registros para otro / Pepito Pérez')).toBeTruthy();
   });
 
+  it('con ?empleador=<clave>, una búsqueda nueva cierra el detalle: la URL queda sin empleador y con q', async () => {
+    ubicacion.search = `?empleador=${encodeURIComponent(CLAVE)}`;
+    render(<Salarios />);
+    await screen.findByRole('table');
+    const campo = screen.getByLabelText('Buscar en esta sección');
+    fireEvent.change(campo, { target: { value: 'Gómez' } });
+    fireEvent.submit(campo.closest('form')!);
+    expect(navegar).toHaveBeenCalledTimes(1);
+    const url = new URL(navegar.mock.calls[0][0], 'http://x');
+    expect(url.searchParams.has('empleador')).toBe(false);
+    expect(url.searchParams.get('q')).toBe('Gómez');
+  });
+
   it('con una clave inexistente avisa «Empleador no encontrado»', async () => {
     ubicacion.search = '?empleador=nadie|x|y';
     render(<Salarios />);
