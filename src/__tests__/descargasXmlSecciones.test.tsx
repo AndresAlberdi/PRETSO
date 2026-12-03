@@ -6,6 +6,7 @@ import Busqueda from '../pages/Busqueda';
 import Bibliografia from '../pages/Bibliografia';
 import ManejoCaja from '../pages/ManejoCaja';
 import Salarios from '../pages/Salarios';
+import CorpusChristi from '../pages/CorpusChristi';
 import { invalidarIndice } from '../utils/busquedaGuia/cargaIndice';
 import { descargarBlob } from '../utils/dataset/descarga';
 
@@ -125,6 +126,20 @@ describe('Descargas en XML desde las pantallas de consulta', () => {
     expect(xml).toContain('Potosí');
     expect(xml).toContain('Lima');
     expect(xml).not.toContain('Sevilla');
+  });
+
+  it('Corpus Christi: exporta también los registros sin ciudad o sin año que la lista muestra', async () => {
+    colecciones.corpus_christi = [
+      { id: 'k1', Ciudad: 'Toledo', 'Año': 1600, Encargo: 'completo' },
+      { id: 'k2', 'Año': 1601, Encargo: 'sin-ciudad' },
+      { id: 'k3', Ciudad: 'Madrid', Encargo: 'sin-anio' },
+      { id: 'k4', Ciudad: null, 'Año': null, Encargo: 'sin-ambos' },
+    ];
+    abrir(<CorpusChristi />, '/corpus');
+    await screen.findByText('Mostrando 4 registros');
+    const { zip, rutas } = await rutasZip((await descargar('Descargar resultados (ZIP con XML)')).blob);
+    const todo = (await Promise.all(rutas.map((r) => zip.files[r].async('string')))).join('');
+    for (const encargo of ['completo', 'sin-ciudad', 'sin-anio', 'sin-ambos']) expect(todo).toContain(encargo);
   });
 
   it('sin resultados no hay botón', async () => {

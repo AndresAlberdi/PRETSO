@@ -208,7 +208,9 @@ export default function CorpusChristi() {
           generar={async () => {
             const ahora = new Date();
             const datos = await leerDatosConsulta();
-            const filas = data.filter(d => sortedFilteredGroups.some(g => String(d["Ciudad"] ?? '').trim() === String(g.ciudad).trim() && String(d["Año"] ?? '').trim() === String(g.año).trim()));
+            // Misma clave que arma `masterGroups`, para incluir los registros sin ciudad o sin año que la lista muestra.
+            const visibles = new Set(sortedFilteredGroups.map(g => `${g.ciudad}|${g.año}`));
+            const filas = data.filter(d => visibles.has(`${d["Ciudad"]}|${d["Año"]}`));
             const archivos = archivosDeColeccion('corpus_christi', filas, datos, ahora, unidadConsulta(crudo));
             return { nombre: nombreDescarga(['corpus-christi', 'resultados'], ahora, 'zip'), blob: await blobConsulta(archivos, 'zip', ahora) };
           }}
