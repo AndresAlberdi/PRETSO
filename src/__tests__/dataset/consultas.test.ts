@@ -40,6 +40,13 @@ describe('archivosDeColeccion', () => {
     expect(archivos[0].contenido).not.toContain('Potosí');
   });
 
+  it('transacciones: con «Num» repetido sale el registro filtrado y no otro', () => {
+    const d = { ...datosVacios(), transacciones: [{ Num: 4, Noticia: 'la-oculta' }, { Num: 4, Noticia: 'la-filtrada' }] };
+    const [a] = archivosDeColeccion('transacciones', [d.transacciones[1]], d, FECHA, 'U');
+    expect(a.contenido).toContain('la-filtrada');
+    expect(a.contenido).not.toContain('la-oculta');
+  });
+
   it('los campos retirados no aparecen', () => {
     const d = datos();
     const [caja] = archivosDeColeccion('manejo_de_caja', [{ 'Sigla Compañía': 7, 'Datos sobre normativa de manejo de caja': 'retirado-uno' }], d, FECHA, 'U');

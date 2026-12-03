@@ -89,7 +89,8 @@ export function archivosDeColeccion(
   generadoEn: Date,
   unidad: string,
 ): ArchivoConsulta[] {
-  const enlaces = construirEnlaces(datos);
+  // En la lista de transacciones se enlaza con las filtradas: un «Num» repetido no debe traer otro registro.
+  const enlaces = construirEnlaces(coleccion === 'transacciones' ? { ...datos, transacciones: registros } : datos);
   const archivo = (nombre: string, contenido: string, cantidad: number): ArchivoConsulta => ({
     ruta: `${CARPETA_CONSULTA[coleccion]}/${nombre}.xml`,
     contenido,
