@@ -75,7 +75,7 @@ Requisitos: reglas y aplicación con la publicación con revisión desplegadas e
    venv/bin/python scripts/configurar_revision.py --proyecto pretso-database --activar --aplicar
    ```
 
-   Resultado esperado: «Revisión previa activada.» y «verificado».
+   Resultado esperado: «cuentas con admin y reviewer: N de M» (con N igual a 1 o más), «Revisión previa activada.» y «verificado». Con `--aplicar`, si ninguna cuenta tiene `admin` y `reviewer`, el script termina con código 1 sin escribir; el ensayo en seco no hace esa comprobación. La opción `--sin-revisor` la omite: dejaría la revisión activa sin nadie que publique, contra D1, y solo se usa con una autorización expresa de Andres.
 4. Cada persona recarga la página.
 
 ## 6. Verificación tras activar

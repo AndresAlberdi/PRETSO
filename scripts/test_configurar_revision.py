@@ -46,9 +46,16 @@ class MainTest(unittest.TestCase):
             "init": mock.patch.object(modulo.firebase_admin, "initialize_app"),
             "cred": mock.patch.object(modulo.credentials, "ApplicationDefault"),
             "client": mock.patch.object(modulo.firestore, "client"),
+            "list_users": mock.patch.object(modulo.auth, "list_users"),
         }
         self.m = {k: p.start() for k, p in patches.items()}
         self.addCleanup(mock.patch.stopall)
+        self.cuentas({"admin": True, "reviewer": True})
+
+    def cuentas(self, *claims):
+        usuarios = [mock.Mock(custom_claims=c, email="PRIVADO@x.com", uid="UID-SECRETO")
+                    for c in claims]
+        self.m["list_users"].return_value.iterate_all.return_value = usuarios
 
     def preparar(self, datos=None, **kw):
         documento = _Documento(datos, **kw)
@@ -127,6 +134,60 @@ class MainTest(unittest.TestCase):
         self.assertIs(documento.datos["revisionPrevia"], True)
         self.assertIn("Revisión previa activada.", out)
         self.assertIn("verificado", out)
+
+    def test_activar_aplicar_sin_revisor_posible_aborta_sin_datos_personales(self):
+        sin_revisor = (
+            (),
+            (None, {}),
+            ({"admin": True}, {"reviewer": True}),
+            ({"admin": True, "reviewer": "true"}, {"admin": 1, "reviewer": True}),
+        )
+        for claims in sin_revisor:
+            for datos in (None, {"revisionPrevia": True}):
+                with self.subTest(claims=claims, datos=datos):
+                    self.cuentas(*claims)
+                    documento = self.preparar(datos)
+                    codigo, out = self.correr("--activar", "--aplicar")
+                    self.assertEqual(codigo, 1)
+                    self.assertIn(f"cuentas con admin y reviewer: 0 de {len(claims)}", out)
+                    self.assertIn("No se activa", out)
+                    self.assertEqual(documento.escrituras, [])
+                    self.assertNotIn("PRIVADO", out)
+                    self.assertNotIn("UID-SECRETO", out)
+
+    def test_activar_aplicar_informa_solo_cantidades(self):
+        self.cuentas({"admin": True, "reviewer": True}, {"admin": True}, None)
+        documento = self.preparar()
+        codigo, out = self.correr("--activar", "--aplicar")
+        self.assertEqual(codigo, 0)
+        self.assertIn("cuentas con admin y reviewer: 1 de 3", out)
+        self.assertEqual(documento.escrituras, [({"revisionPrevia": True}, True)])
+        self.assertNotIn("PRIVADO", out)
+        self.assertNotIn("UID-SECRETO", out)
+
+    def test_sin_revisor_permite_activar(self):
+        self.cuentas()
+        documento = self.preparar()
+        codigo, _ = self.correr("--activar", "--aplicar", "--sin-revisor")
+        self.assertEqual(codigo, 0)
+        self.assertEqual(documento.escrituras, [({"revisionPrevia": True}, True)])
+
+    def test_desactivar_y_lectura_no_consultan_cuentas(self):
+        self.cuentas()
+        for extra in ((), ("--activar",), ("--desactivar", "--aplicar")):
+            with self.subTest(extra=extra):
+                self.preparar({"revisionPrevia": True})
+                codigo, _ = self.correr(*extra)
+                self.assertEqual(codigo, 0)
+        self.m["list_users"].assert_not_called()
+
+    def test_error_al_listar_cuentas_no_activa(self):
+        self.m["list_users"].side_effect = FirebaseError("PERMISSION_DENIED", "DETALLE-SECRETO")
+        documento = self.preparar()
+        codigo, out = self.correr("--activar", "--aplicar")
+        self.assertEqual(codigo, 1)
+        self.assertEqual(documento.escrituras, [])
+        self.assertNotIn("DETALLE-SECRETO", out)
 
     def test_desactivar_aplicar_conserva_otros_campos(self):
         documento = self.preparar({"revisionPrevia": True, "nota": "DATO-PRIVADO"})

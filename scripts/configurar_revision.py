@@ -3,6 +3,8 @@
 Las reglas de Firestore y la aplicación leen el booleano `revisionPrevia`; ningún cliente
 puede escribirlo. Sin --activar ni --desactivar solo muestra el estado. Sin --aplicar no
 escribe nada. Nunca imprime credenciales, valores de otros campos ni datos personales.
+--activar --aplicar aborta si ninguna cuenta tiene los claims `admin` y `reviewer` en true,
+salvo que se pase --sin-revisor.
 Siga docs/produccion/runbook-revision-previa.md.
 
 Uso:
@@ -16,7 +18,7 @@ import os
 import sys
 
 import firebase_admin
-from firebase_admin import credentials, firestore
+from firebase_admin import auth, credentials, firestore
 from firebase_admin.exceptions import FirebaseError
 
 
@@ -46,6 +48,17 @@ def hay_que_escribir(existe, datos, deseado):
     return (datos or {}).get(CAMPO) is not deseado
 
 
+def contar_revisores():
+    """Devuelve (cuentas con `admin` y `reviewer` booleanos true, cuentas revisadas)."""
+    revisores = total = 0
+    for usuario in auth.list_users().iterate_all():
+        claims = usuario.custom_claims or {}
+        total += 1
+        if claims.get("admin") is True and claims.get("reviewer") is True:
+            revisores += 1
+    return revisores, total
+
+
 def _crear_parser():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--proyecto", required=True,
@@ -57,6 +70,8 @@ def _crear_parser():
                         help="Desactiva la revisión previa.")
     parser.add_argument("--aplicar", action="store_true",
                         help="Escribe el cambio; sin esta opción solo lee.")
+    parser.add_argument("--sin-revisor", action="store_true",
+                        help="Permite activar aunque ninguna cuenta pueda revisar.")
     return parser
 
 
@@ -98,6 +113,13 @@ def main(argv=None):
         if not args.aplicar:
             print("(solo lectura, no se escribe)")
             return 0
+        if args.activar and not args.sin_revisor:
+            revisores, total = contar_revisores()
+            print(f"cuentas con admin y reviewer: {revisores} de {total}")
+            if revisores == 0:
+                print("No se activa: ninguna cuenta puede revisar. Asigne el rol "
+                      "revisor o use --sin-revisor.")
+                return 1
         if not cambia:
             print("sin cambios; no se escribe")
             return 0
