@@ -90,6 +90,21 @@ describe('AdminProvider: revisión previa', () => {
     expect(vi.mocked(console.error).mock.calls).toContainEqual(['No se pudo leer la configuración de publicación:', 'unavailable']);
   });
 
+  it('si la lectura no responde, a los 5 segundos deja de cargar y queda activada', async () => {
+    vi.useFakeTimers();
+    try {
+      getDoc.mockReturnValue(new Promise(() => undefined));
+      await entrar({ admin: true });
+      await act(async () => { await vi.advanceTimersByTimeAsync(4999); });
+      expect(estado()).toBe('true false false false');
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      expect(estado()).toBe('false false true true');
+      expect(vi.mocked(console.error).mock.calls).toContainEqual(['No se pudo leer la configuración de publicación:', 'deadline-exceeded']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('un lector no lee la configuración ni es revisor sin admin', async () => {
     await entrar({ reader: true, reviewer: true });
     expect(getDoc).not.toHaveBeenCalled();

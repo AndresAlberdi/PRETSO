@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/re
 import SearchBar from '../components/SearchBar';
 import SelectorCompania from '../components/SelectorCompania';
 import GenericCreateModal from '../components/GenericCreateModal';
+import type { ColeccionCorpus } from '../utils/publicacion/escritor';
 import GenericEditModal from '../components/GenericEditModal';
 
 const colecciones: Record<string, any[]> = {
@@ -62,7 +63,7 @@ function idsRepetidos(): string[] {
 }
 
 async function abrirAlta(coleccion: string) {
-  render(<GenericCreateModal collectionName={coleccion} onClose={() => undefined} onCreated={() => undefined} />);
+  render(<GenericCreateModal collectionName={coleccion as ColeccionCorpus} onClose={() => undefined} onCreated={() => undefined} />);
   await waitFor(() => expect(screen.queryByText('Cargando opciones...')).toBeNull());
   return screen.getByRole('dialog');
 }
