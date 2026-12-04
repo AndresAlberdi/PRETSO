@@ -3,8 +3,8 @@
 Las reglas de Firestore y la aplicación leen el booleano `revisionPrevia`; ningún cliente
 puede escribirlo. Sin --activar ni --desactivar solo muestra el estado. Sin --aplicar no
 escribe nada. Nunca imprime credenciales, valores de otros campos ni datos personales.
---activar --aplicar aborta si ninguna cuenta tiene los claims `admin` y `reviewer` en true,
-salvo que se pase --sin-revisor.
+--activar --aplicar aborta si ninguna cuenta habilitada tiene los claims `admin` y `reviewer`
+en true, salvo que se pase --sin-revisor.
 Siga docs/produccion/runbook-revision-previa.md.
 
 Uso:
@@ -49,12 +49,17 @@ def hay_que_escribir(existe, datos, deseado):
 
 
 def contar_revisores():
-    """Devuelve (cuentas con `admin` y `reviewer` booleanos true, cuentas revisadas)."""
+    """Devuelve (cuentas revisoras, cuentas revisadas).
+
+    Es revisora una cuenta no deshabilitada con los claims `admin` y `reviewer` booleanos
+    true. El total incluye todas las cuentas, también las deshabilitadas.
+    """
     revisores = total = 0
     for usuario in auth.list_users().iterate_all():
         claims = usuario.custom_claims or {}
         total += 1
-        if claims.get("admin") is True and claims.get("reviewer") is True:
+        if (usuario.disabled is not True
+                and claims.get("admin") is True and claims.get("reviewer") is True):
             revisores += 1
     return revisores, total
 
