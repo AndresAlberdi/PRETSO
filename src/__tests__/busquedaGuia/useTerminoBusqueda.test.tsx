@@ -43,7 +43,7 @@ describe('useTerminoBusqueda', () => {
   });
 
   it('fijar borra los parámetros de unidad y conserva los demás', () => {
-    ubicacion.search = '?compania=7&ciudad=Lima&anio=1600&categoria=Pan&otro=1';
+    ubicacion.search = '?compania=7&ciudad=Lima&anio=1600&categoria=Pan&empleador=pepito&otro=1';
     const { result } = renderHook(() => useTerminoBusqueda());
     act(() => result.current.fijar('Alberto'));
     expect(navigate).toHaveBeenCalledWith('/caja?otro=1&q=Alberto', { replace: true });
@@ -59,11 +59,11 @@ describe('useTerminoBusqueda', () => {
     expect(result.current.crudo).toBe('Pérez & «Hijos»');
   });
 
-  it('quitar borra q y conserva compania', () => {
-    ubicacion.search = '?q=Alberto&compania=7';
+  it('quitar borra q y conserva compania y empleador', () => {
+    ubicacion.search = '?q=Alberto&compania=7&empleador=pepito';
     const { result } = renderHook(() => useTerminoBusqueda());
     act(() => result.current.quitar());
-    expect(navigate).toHaveBeenCalledWith('/caja?compania=7', { replace: true });
+    expect(navigate).toHaveBeenCalledWith('/caja?compania=7&empleador=pepito', { replace: true });
     expect(result.current.crudo).toBe('');
   });
 

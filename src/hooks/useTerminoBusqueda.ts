@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { LONGITUD_MAXIMA_TERMINO, validarTermino } from '../utils/busquedaGuia/termino';
+import { PARAMETRO_EMPLEADOR } from '../utils/empleadorSalario';
 
 export { LONGITUD_MAXIMA_TERMINO };
 
 /** Parámetros de URL que identifican la unidad abierta (nivel 3) de cada sección. */
-export const PARAMETROS_UNIDAD = ['compania', 'ciudad', 'anio', 'categoria'] as const;
+export const PARAMETROS_UNIDAD = ['compania', 'ciudad', 'anio', 'categoria', PARAMETRO_EMPLEADOR] as const;
 
 export interface EstadoTermino {
   /** `?q=` recortado (trim, máximo 100); '' si no hay. */
