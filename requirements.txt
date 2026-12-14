@@ -9,7 +9,7 @@
 # El .ods se lee de la variable PRETSO_ODS_PATH; por omisión,
 # ~/Documentos/PRETSO/Hacia PRETSO rev AA 1.ods.
 firebase-admin==7.8.0
-pandas==3.1.1
+pandas==3.1.2
 numpy==2.5.5
 # Motor de pandas para leer .ods (pd.read_excel(..., engine='odf')).
 odfpy==1.4.1
@@ -23,5 +23,5 @@ odfpy==1.4.1
 # intermedias comprometidas (GHSA-6q48-6c7w-9gw2 / PYSEC-2026-4320, corregido
 # en 2026.10.18).
 anyio==4.16.0
-idna==3.20
+idna==3.21
 certifi==2026.11.20
