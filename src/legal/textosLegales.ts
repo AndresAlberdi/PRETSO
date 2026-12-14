@@ -27,11 +27,15 @@ export const PAGINAS_LEGALES: Record<RutaLegal, PaginaLegalTexto> = {
     secciones: [
       {
         encabezado: 'Titular',
-        parrafos: ["Università Ca’ Foscari Venezia"],
+        parrafos: ["Universidad Ca' Foscari de Venecia (Università Ca' Foscari Venezia), Dorsoduro 3246, 30123 Venecia (Italia)."],
       },
       {
         encabezado: 'Finalidad',
         parrafos: ['PRETSO es una base de datos académica de consulta.'],
+      },
+      {
+        encabezado: 'Responsable',
+        parrafos: ['Laura Paz Rescala, investigadora principal del proyecto: laurapazrescala@gmail.com.'],
       },
       {
         encabezado: 'Licencia',
@@ -48,7 +52,9 @@ export const PAGINAS_LEGALES: Record<RutaLegal, PaginaLegalTexto> = {
     secciones: [
       {
         encabezado: 'Titular del tratamiento',
-        parrafos: ['La Universidad. Delegado de protección de datos (DPO): [[PENDIENTE: contacto del DPO]].'],
+        parrafos: [
+          "Universidad Ca' Foscari de Venecia (Università Ca' Foscari Venezia), Dorsoduro 3246, 30123 Venecia (Italia). Delegado de protección de datos (DPO): dpo@unive.it.",
+        ],
       },
       {
         encabezado: 'Datos que se tratan',
@@ -56,6 +62,7 @@ export const PAGINAS_LEGALES: Record<RutaLegal, PaginaLegalTexto> = {
           'Visitantes: datos técnicos (dirección IP, señales del dispositivo) que tratan Google Firebase Hosting y reCAPTCHA Enterprise/App Check.',
           'Cuentas de administración: correo electrónico.',
           'Bitácora de cambios: correo de quien edita.',
+          'Los datos históricos del corpus (siglos XVI y XVII) no son datos personales en el sentido del Reglamento (UE) 2016/679 (RGPD).',
         ],
       },
       {
@@ -64,22 +71,30 @@ export const PAGINAS_LEGALES: Record<RutaLegal, PaginaLegalTexto> = {
       },
       {
         encabezado: 'Base jurídica',
-        parrafos: ['[[PENDIENTE]]'],
+        parrafos: [
+          'El cumplimiento de una misión realizada en interés público, la investigación científica que la Universidad desarrolla por ley (art. 6.1.e del RGPD y art. 2-ter del Código italiano de protección de datos, D. Lgs. 196/2003).',
+        ],
       },
       {
         encabezado: 'Encargado del tratamiento y transferencias',
         parrafos: [
-          'Encargado: Google. Ubicación de los datos: Estados Unidos (nam5). Mecanismo de transferencia: [[PENDIENTE]].',
+          'Encargado: Google (Firebase), en virtud de su acuerdo de tratamiento de datos. La base de datos se aloja en la Unión Europea (eur3).',
+          'Si algún servicio implica un acceso desde fuera del Espacio Económico Europeo, la transferencia se ampara en el Marco de Privacidad de Datos UE-EE. UU., al que Google LLC está adherida, y en las cláusulas contractuales tipo de la Comisión Europea (arts. 45 y 46 del RGPD).',
         ],
       },
       {
         encabezado: 'Conservación',
-        parrafos: ['[[PENDIENTE]]'],
+        parrafos: [
+          'Cuentas de administración: mientras la persona ejerza esa función; se suprimen cuando cesa.',
+          'Bitácora de cambios: mientras se mantenga la base de datos, como registro de la autoría y la trazabilidad del corpus.',
+          'Datos técnicos de los visitantes: solo durante los plazos técnicos de los servicios de Google indicados.',
+        ],
       },
       {
         encabezado: 'Derechos y reclamación',
         parrafos: [
-          'Puede ejercer sus derechos y presentar una reclamación ante el Garante per la protezione dei dati personali. Canal para ejercerlos: [[PENDIENTE]].',
+          'Puede ejercer sus derechos de acceso, rectificación, supresión, limitación y oposición (arts. 15 a 21 del RGPD) escribiendo a la responsable del proyecto, Laura Paz Rescala (laurapazrescala@gmail.com), o al DPO de la Universidad (dpo@unive.it).',
+          'También puede presentar una reclamación ante la autoridad italiana de protección de datos (Garante per la protezione dei dati personali, www.garanteprivacy.it).',
         ],
       },
     ],
@@ -94,7 +109,7 @@ export const PAGINAS_LEGALES: Record<RutaLegal, PaginaLegalTexto> = {
           'Se almacenan únicamente los datos técnicos siguientes, todos necesarios para el funcionamiento del sitio (medición del 16/10):',
           'IndexedDB de Firebase: autenticación, App Check y latidos.',
           'localStorage «_grecaptcha»: reCAPTCHA.',
-          '[[PENDIENTE: confirmación del DPO sobre reCAPTCHA]]',
+          'Estos elementos son estrictamente necesarios para prestar el servicio y protegerlo del uso automatizado; por eso no requieren consentimiento (art. 122 del D. Lgs. 196/2003 y directrices del Garante sobre cookies del 10/06/2021).',
         ],
       },
     ],
@@ -108,15 +123,21 @@ export const PAGINAS_LEGALES: Record<RutaLegal, PaginaLegalTexto> = {
       },
       {
         encabezado: 'Estado de conformidad',
-        parrafos: ['[[PENDIENTE: conformidad parcial o total, según la evaluación]]'],
+        parrafos: [
+          'El sitio es parcialmente conforme con la norma de referencia, según la autoevaluación realizada durante el desarrollo. Las incidencias que se detecten se corrigen de forma progresiva.',
+        ],
       },
       {
         encabezado: 'Declaración oficial',
-        parrafos: ['[[PENDIENTE: URL de la declaración en form.agid.gov.it, la publica el RTD]]'],
+        parrafos: [
+          'La declaración de accesibilidad se publica en la plataforma de la Agencia para la Italia Digital (AgID), conforme a la Ley italiana 4/2004, a cargo del Responsable para la Transición Digital de la Universidad.',
+        ],
       },
       {
         encabezado: 'Comentarios',
-        parrafos: ['Puede enviar sus comentarios a [[PENDIENTE: correo]]; se responde en 30 días.'],
+        parrafos: [
+          'Puede enviar sus comentarios a Laura Paz Rescala (laurapazrescala@gmail.com); se responde en 30 días. Si la respuesta no es satisfactoria, puede dirigirse al Defensor Cívico Digital de AgID.',
+        ],
       },
     ],
   },
@@ -126,12 +147,12 @@ export const PAGINAS_LEGALES: Record<RutaLegal, PaginaLegalTexto> = {
       {
         encabezado: 'Proyecto',
         parrafos: [
-          "Proyecto THIS (MSCA 101150056). Investigadora principal: Laura Paz Rescala. Università Ca' Foscari Venezia, Dipartimento di Studi Linguistici e Culturali Comparati.",
+          "Proyecto THIS (MSCA 101150056). Investigadora principal: Laura Paz Rescala. Universidad Ca' Foscari de Venecia, Departamento de Estudios Lingüísticos y Culturales Comparados (Dipartimento di Studi Linguistici e Culturali Comparati).",
         ],
       },
       {
         encabezado: 'Desarrollo',
-        parrafos: ['[[PENDIENTE: cómo se menciona a Andres]]'],
+        parrafos: ['Diseño y desarrollo de la plataforma: Andres Alberdi.'],
       },
       {
         encabezado: 'Software de terceros',
@@ -143,7 +164,9 @@ export const PAGINAS_LEGALES: Record<RutaLegal, PaginaLegalTexto> = {
       },
       {
         encabezado: 'Herramientas de inteligencia artificial',
-        parrafos: ['[[PENDIENTE: declaración de uso de herramientas de IA, si la Universidad la exige]]'],
+        parrafos: [
+          'En el desarrollo del software se usaron herramientas de asistencia basadas en inteligencia artificial, con supervisión y revisión humanas. Los datos del corpus proceden de la investigación del proyecto y no se generaron con estas herramientas.',
+        ],
       },
     ],
   },
