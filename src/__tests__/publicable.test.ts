@@ -29,13 +29,10 @@ describe('assertTextosLegalesPublicables', () => {
     expect(MARCADOR.test('[[ pendiente: x')).toBe(true);
     expect(MARCADOR.test('texto sin marcador')).toBe(false);
   });
-  it('detecta todas las apariciones de «[[PENDIENTE» de los textos planos', () => {
+  it('los textos legales están completos: ningún marcador ni apertura «[[PENDIENTE»', () => {
     const fuente = textosLegalesPlanos().join('\n');
-    const abiertas = (fuente.match(/\[\[PENDIENTE/g) ?? []).length;
-    const detectadas = fuente.split('\n').filter((l) => MARCADOR.test(l)).length;
-    expect(abiertas).toBeGreaterThan(0);
-    expect(detectadas).toBeGreaterThan(0);
-    expect(fuente.replace(new RegExp(MARCADOR.source, 'gi'), '')).not.toMatch(/\[\[PENDIENTE/);
+    expect(fuente).not.toMatch(/\[\[\s*PENDIENTE/i);
+    expect(fuente.split('\n').some((l) => MARCADOR.test(l))).toBe(false);
   });
   it('el recuadro de la portada con texto no cuenta como pendiente', () => {
     expect(textosLegalesPlanos().some((t) => MARCADOR.test(t) && t.includes('portada'))).toBe(false);
