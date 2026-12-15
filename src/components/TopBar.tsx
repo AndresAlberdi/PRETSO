@@ -3,6 +3,7 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../firebase';
 import { useAdmin } from '../context/AdminContext';
 import { useCanLoad } from '../hooks/useCanEdit';
+import { ETIQUETA_PRUEBAS } from '../utils/ambiente';
 
 export interface TopBarProps {
   /** Botón de retorno; se omite en la portada. */
@@ -27,6 +28,7 @@ export function TopBar({ volver, conCuenta = false, conAgregar = false, conserva
   return (
     <header className="barra-superior">
       <p className="marca">PRETSO</p>
+      {ETIQUETA_PRUEBAS && <span className="etiqueta-pruebas">{ETIQUETA_PRUEBAS}</span>}
       {conCuenta && user?.email && <span className="barra-correo">{user.email}</span>}
       {conCuenta && <button type="button" className="boton boton-primario" onClick={() => signOut(auth)}>Salir</button>}
       {conAgregar && canLoad && <Link to="/agregar" className="boton boton-editor">Agregar transacción</Link>}

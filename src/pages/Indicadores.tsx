@@ -199,7 +199,7 @@ export default function Indicadores() {
         <button onClick={() => { setSelectedCategoria(null); irA({ categoria: null }); }} style={{ padding: '0.5rem 1rem', marginBottom: '1rem' }}>{termino ? 'Volver a los resultados' : 'Volver a listado inicial'}</button>
       )}
 
-      {!loading && !selectedCategoria && !termino && <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Mostrando {sortedFilteredCategorias.length} categorías</p>}
+      {!loading && !selectedCategoria && !termino && <p className="conteo-resultados" style={{ color: 'var(--text-muted)' }}>Mostrando {sortedFilteredCategorias.length} categorías</p>}
       {!loading && !selectedCategoria && !buscando && !(termino && guia.estado === 'error') && sortedFilteredCategorias.length > 0 && (
         <BotonDescargaXml
           key={JSON.stringify([crudo, filterCategoria, categoriasVisibles])}

@@ -348,7 +348,10 @@ button.boton-borrar:not([disabled]) { background: var(--danger-color); border-co
 button.boton-borrar:not([disabled]):hover { background: var(--danger-color); color: var(--on-danger); transform: none; box-shadow: none; }
 
 /* Descargas de consulta en XML: botón y su aviso. */
-.descarga-xml { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 0 0 1rem; }
+/* El botón queda al lado del conteo («Mostrando X registros»), 30 % más pequeño que un botón normal. */
+.conteo-resultados { display: inline-block; vertical-align: middle; margin: 0 1rem 0.75rem 0; }
+.descarga-xml { display: inline-flex; vertical-align: middle; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; }
+.descarga-xml .boton { min-height: 31px; padding: 0 1.05rem; font-size: 0.7rem; }
 .estado-descarga { margin: 0; color: var(--text-muted); }
 
 .aviso-revision { display: block; margin: 0 0 0.5rem; }
@@ -363,7 +366,10 @@ a.tarjeta-carga { display: flex; align-items: center; justify-content: space-bet
 a.tarjeta-carga:hover { background: var(--editor-tint); color: var(--text-color); }
 
 .barra-superior { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1rem 2rem; background: var(--bg-card); border-bottom: 1px solid var(--border-color); }
-.barra-superior .marca { margin: 0 auto 0 0; }
+.barra-superior .marca { margin: 0; }
+.barra-superior .marca + .etiqueta-pruebas { margin-right: auto; }
+/* Solo en staging: franja visible para no confundir el ambiente de pruebas con producción. */
+.etiqueta-pruebas { padding: 0.25rem 0.75rem; border-radius: 6px; background: #ffd23f; color: #1a1300; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 800; letter-spacing: 0.12em; }
 .barra-correo { color: var(--text-muted); font-size: 0.95rem; overflow-wrap: anywhere; }
 
 .portada { max-width: 1440px; margin: 0 auto; }

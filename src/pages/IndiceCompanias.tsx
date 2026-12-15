@@ -180,7 +180,7 @@ export default function IndiceCompanias() {
         <p className="aviso-busqueda">No se pudo completar la búsqueda. <button type="button" onClick={reintentar}>Reintentar</button></p>
       )}
       {!loading && buscando && <p style={{ color: 'var(--text-muted)' }}>Buscando…</p>}
-      {!loading && !buscando && !falloBusqueda && <p style={{ color: 'var(--text-muted)' }}>Total registros: {sortedData.length}</p>}
+      {!loading && !buscando && !falloBusqueda && <p className="conteo-resultados" style={{ color: 'var(--text-muted)' }}>Total registros: {sortedData.length}</p>}
       {!loading && !buscando && !falloBusqueda && sortedData.length > 0 && (
         <BotonDescargaXml
           key={crudo}
