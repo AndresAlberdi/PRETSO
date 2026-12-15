@@ -228,7 +228,7 @@ export function bloquesReadme(resumen: ResumenDataset): Bloque[] {
     { tipo: 'p', texto: 'Programa de financiación: Horizon Europe, Marie Skłodowska-Curie Actions, Postdoctoral Fellowships.' },
     { tipo: 'p', texto: 'Número de proyecto: 101150056.' },
     { tipo: 'p', texto: "Instituciones vinculadas al proyecto: Università Ca' Foscari Venezia y Tulane University." },
-    { tipo: 'p', texto: 'Sitio web: https://pretso-database.web.app/' },
+    { tipo: 'p', texto: 'Sitio web: https://pretso-prod.web.app/' },
     { tipo: 'p', texto: 'Contacto: lauraagar.pazrescala@unive.it' },
   ];
 }
