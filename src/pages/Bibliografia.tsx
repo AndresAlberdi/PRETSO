@@ -122,7 +122,7 @@ export default function Bibliografia() {
       </div>
       
       {/* Un solo anuncio persistente: no se desmonta al cargar ni al buscar. */}
-      <output aria-live="polite" style={{ display: 'block', margin: '0 0 0.5rem' }}>
+      <output aria-live="polite" className="conteo-resultados">
         {loading ? '' : termino && estadoBusqueda === 'cargando' && porId.size === 0
           ? 'Buscando…'
           : termino && estadoBusqueda === 'error'

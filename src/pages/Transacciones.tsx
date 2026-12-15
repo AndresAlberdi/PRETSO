@@ -172,7 +172,7 @@ export default function Transacciones() {
       <AvisoRevision revision={revision} />
       {loading ? <p>Cargando datos...</p> : (
         <>
-        <output aria-live="polite" style={{ display: 'block', margin: '0 0 0.5rem' }}>
+        <output aria-live="polite" className="conteo-resultados">
           {filteredData.length === 0 && filters.length > 0
             ? 'No se encontraron registros con los filtros aplicados.'
             : `Mostrando ${filteredData.length} de ${data.length} registros`}

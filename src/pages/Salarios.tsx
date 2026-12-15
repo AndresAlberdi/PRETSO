@@ -273,7 +273,7 @@ export default function Salarios() {
         <button onClick={() => { irA({ compania: null, [PARAMETRO_EMPLEADOR]: null }); }} style={{ padding: '0.5rem 1rem', marginBottom: '1rem' }}>{termino ? 'Volver a los resultados' : 'Volver a listado inicial'}</button>
       )}
 
-      {!loading && !haySeleccion && !mensajeBusqueda && <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Mostrando {sortedFilteredCompanias.length} registros</p>}
+      {!loading && !haySeleccion && !mensajeBusqueda && <p className="conteo-resultados" style={{ color: 'var(--text-muted)' }}>Mostrando {sortedFilteredCompanias.length} registros</p>}
       {!loading && !haySeleccion && !mensajeBusqueda && sortedFilteredCompanias.length > 0 && (
         <BotonDescargaXml
           key={JSON.stringify([crudo, filterCompania, filterTemporada, filterAmbito])}

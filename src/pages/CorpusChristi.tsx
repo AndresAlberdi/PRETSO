@@ -216,7 +216,7 @@ export default function CorpusChristi() {
         <button onClick={() => { setSelectedCityYear(null); irA({ ciudad: null, anio: null }); }} style={{ padding: '0.5rem 1rem', marginBottom: '1rem' }}>{termino ? 'Volver a los resultados' : 'Volver a listado inicial'}</button>
       )}
 
-      {!loading && !selectedCityYear && !termino && <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Mostrando {sortedFilteredGroups.length} registros</p>}
+      {!loading && !selectedCityYear && !termino && <p className="conteo-resultados" style={{ color: 'var(--text-muted)' }}>Mostrando {sortedFilteredGroups.length} registros</p>}
       {!loading && !selectedCityYear && !buscando && !(termino && guia.estado === 'error') && sortedFilteredGroups.length > 0 && (
         <BotonDescargaXml
           key={JSON.stringify([crudo, filterCiudad, filterAno])}
