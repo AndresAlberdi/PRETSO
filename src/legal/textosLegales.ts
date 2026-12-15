@@ -43,7 +43,7 @@ export const PAGINAS_LEGALES: Record<RutaLegal, PaginaLegalTexto> = {
       },
       {
         encabezado: 'Cómo citar',
-        parrafos: ['Paz Rescala, Laura, PRETSO: https://pretso-database.web.app/'],
+        parrafos: ['Paz Rescala, Laura, PRETSO: https://pretso-prod.web.app/'],
       },
     ],
   },
