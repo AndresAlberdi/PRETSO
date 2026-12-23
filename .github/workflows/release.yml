@@ -117,11 +117,13 @@ jobs:
           seccion() { # $1=título $2=regex de tipo
             local lineas
             lineas=$(git log --no-merges --format='- %s (%h)' "$RANGO" | grep -E "^- $2" || true)
-            [[ -n "$lineas" ]] && printf '### %s\n%s\n\n' "$1" "$lineas"
+            # `if` y no `[[ ]] && printf`: con la sección vacía, el `&&` devolvía 1
+            # y `set -e` abortaba el paso (falló el primer release, v0.1.0).
+            if [[ -n "$lineas" ]]; then printf '### %s\n%s\n\n' "$1" "$lineas"; fi
           }
           {
             echo "## $VERSION ($(date -u +%Y-%m-%d))"
-            [[ "$ANTERIOR" != "v0.0.0" ]] && echo "Cambios desde $ANTERIOR — [comparar](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/${ANTERIOR}...${VERSION})"
+            if [[ "$ANTERIOR" != "v0.0.0" ]]; then echo "Cambios desde $ANTERIOR — [comparar](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/${ANTERIOR}...${VERSION})"; fi
             echo ""
             seccion "Cambios incompatibles" '[a-z]+(\([^)]*\))?!:'
             seccion "Funcionalidades" 'feat(\([^)]*\))?:'
