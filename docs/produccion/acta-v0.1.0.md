@@ -49,7 +49,7 @@ Todo el historial de `main` hasta `5427bee` (207 commits: 72 `feat`, 42 `fix`). 
 | 16 | Modo A: ruleset de `main` con compuerta | cumple | Rulesets `proteccion-main` y `proteccion-tags` |
 | 17 | Secretos y variables de producción | cumple | Environment `production`: `GCP_SA_DEPLOY_PROD`, `GCP_WIF_PROVIDER`; repositorio: `GCP_WIF_PROVIDER_PROD`, `GCP_PROJECT_ID_PROD=pretso-prod`, `PROD_URL=https://pretso-prod.web.app`, `APROBADORES_PROD=AndresAlberdi` |
 | 18 | App Check en producción (NUB-G06) | cumple (aplicado después del despliegue) | El 15/12/2026, con el OK de Andres en el chat, Firestore e Identity Toolkit de `pretso-prod` pasaron a `ENFORCED`. Andres confirmó el ingreso y el acceso a los datos tras el cambio. Las métricas de tokens no devolvieron datos, por lo que la verificación fue funcional (ingreso y lectura con sesión) |
-| 19 | Prueba de identidad en producción (PIP-10) | no verificado | `probar-identidad` con `ambiente=production` sigue sin ejecutarse (requiere la aprobación del Environment). El ingreso real con Google lo confirmó Andres el 15/12/2026 |
+| 19 | Prueba de identidad en producción (PIP-10) | cumple | `probar-identidad` con `ambiente=production` sobre el tag `v0.1.1`: job `gcp` en éxito (run 51146026604, 22/12/2026; Andres aprobó el Environment `production`). Prueba de solo lectura sobre la identidad federada |
 | 20 | Administradores en producción | cumple | El registro de Auth está cerrado (`disabledUserSignup`), así que las cuentas se crearon antes del primer ingreso (Andres, Laura y la cuenta institucional del proyecto, con correo verificado) y se asignó el claim `admin` con `scripts/asignar_claim_admin.py --proyecto pretso-prod --aplicar`. Andres ingresó con éxito el 15/12/2026 |
 | 21 | Lectura anónima bloqueada en producción | cumple | Lectura sin sesión sobre la base de prod → HTTP 403 |
 
@@ -83,6 +83,5 @@ Riesgo aceptado en este pase: App Check en monitoreo durante las primeras horas;
 
 ## Pendientes
 
-1. `probar-identidad` con `ambiente=production` (PIP-10).
-2. Revisar los 6 PR de Dependabot abiertos (uno por OK de Andres).
-3. Contrato con la Università Ca' Foscari terminado el 30/11/2026: decisión de Andres después de cobrar.
+1. Revisar los 6 PR de Dependabot abiertos (uno por OK de Andres).
+2. Contrato con la Università Ca' Foscari terminado el 30/11/2026: decisión de Andres después de cobrar.
