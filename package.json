@@ -18,26 +18,26 @@
     "exceljs": "^4.4.0",
     "firebase": "^12.19.0",
     "jszip": "^3.10.2",
-    "pdfmake": "0.3.15",
+    "pdfmake": "0.3.16",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.3"
+    "react-router": "^8.5.5"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/jszip": "^3.4.1",
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "@types/pdfmake": "0.3.5",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^4.1.12",
     "jsdom": "^29.1.1",
-    "oxlint": "^1.95.0",
+    "oxlint": "^1.98.0",
     "typescript": "~6.0.2",
-    "vite": "^8.3.8",
+    "vite": "^8.4.4",
     "vitest": "^4.1.10"
   },
   "overrides": {
