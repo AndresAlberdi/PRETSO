@@ -105,7 +105,7 @@ Antes de añadir `functions:listAccounts` a producción (en staging ya está des
 - Restauración real de un respaldo en un proyecto de prueba, con fecha y duración registradas (APP-13).
 
 ### Paso 8 — Corte y primer tag (Andres, nadie más)
-- Andres crea el tag `vX.Y.Z` y aprueba el Environment `production`. **Ninguna sesión lo hace.**
+- Andres crea el tag `vX.Y.Z` y aprueba el Environment `production`. **Ninguna sesión lo hace.** (Superado por la regla 6 de `CLAUDE.md`: el tag lo crea la sesión principal con el «sí» de Andres por botón; él aprueba el Environment. Producción ya está en vivo.)
 - Verificar el run completo, el sitio en `pretso-prod.web.app` y la variable `PROD_URL`.
 - Decidir qué pasa con `pretso-database.web.app`: si queda como staging, **debe vaciarse de datos reales o anonimizarse** (DAT-07: los datos de producción nunca se copian a staging sin anonimizar; hoy `pretso-database` tiene los datos reales).
 - **Reversión:** el sitio anterior sigue disponible hasta que se retire; revertir es no publicar el enlace nuevo.
