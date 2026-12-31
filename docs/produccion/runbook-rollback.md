@@ -41,7 +41,7 @@ OPS-06 (prueba de rollback en staging en los últimos 90 días) está en **Verde
 | Revisa | `revisor-codigo`, `seguridad` | Revisan el PR de un `git revert` y los incidentes con implicación de seguridad |
 | Aprobador del Environment `production` | Andres | Aprueba el despliegue; no existe segundo revisor independiente (desviación documentada en `PILOTO.md`) |
 
-Reglas fijas: Claude no ejecuta nada que escriba en `pretso-prod` sin la autorización explícita de Andres en esa conversación; no usa `deploy.sh prod` ni `--forzar`; no crea tags. Las acciones de consola que exija el sistema (aprobar el Environment, ver la facturación) las hace Andres con el enlace exacto que Claude le entrega.
+Reglas fijas: Claude no ejecuta nada que escriba en `pretso-prod` sin la autorización explícita de Andres en esa conversación; no usa `deploy.sh prod` ni `--forzar`; no aprueba Environments. El tag de producción lo crea y empuja solo la sesión principal (nunca un subagente) con el «sí» de Andres por botón para esa versión; igual el lanzamiento y la marcha atrás. Las acciones de consola que exija el sistema (aprobar el Environment, ver la facturación) las hace Andres; se le piden con el enlace exacto y el botón «ya lo hice» / «necesito ayuda» (`AskUserQuestion`).
 
 ## 2. Rollback por componente
 
