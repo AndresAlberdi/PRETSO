@@ -50,6 +50,7 @@ Estado general, riesgo principal, decisión requerida.
 | Riesgo | Severidad | Vence | Propuesta |
 
 ## Decisiones pendientes del propietario
+(la sesión principal las presenta con botón (`AskUserQuestion`))
 1. ...
 
 ## Anexos
